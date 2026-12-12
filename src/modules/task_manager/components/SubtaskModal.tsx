@@ -1,10 +1,9 @@
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Modal,
   Button,
   TextInput,
-  Textarea,
   Select,
   Stack,
   Group,
@@ -16,6 +15,7 @@ import { useTaskStore, useCreateTask } from '../presentation/hooks'
 import { getToday } from '../../../core/utils/dateHelper'
 import { useState } from 'react'
 import { useAuthUser } from '../../../core/auth/useAuthUser'
+import { MarkdownEditor } from '../../../core/components/MarkdownEditor'
 
 interface SubtaskModalProps {
   parentTaskId: string
@@ -31,6 +31,7 @@ export function SubtaskModal({ parentTaskId, parentTaskTitle, parentTaskLevel }:
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -100,12 +101,19 @@ export function SubtaskModal({ parentTaskId, parentTaskTitle, parentTaskLevel }:
             {...register('title')}
           />
 
-          <Textarea
-            label="Description"
-            placeholder="Enter subtask description"
-            minRows={3}
-            error={errors.description?.message as string}
-            {...register('description')}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                value={field.value ?? ''}
+                label="Description"
+                placeholder="Enter subtask description"
+                minRows={3}
+                error={errors.description?.message as string}
+              />
+            )}
           />
 
           <Select

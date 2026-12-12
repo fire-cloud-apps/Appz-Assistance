@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Modal, TextInput, Textarea, TagsInput, Button, Stack, Group, Switch, ColorInput } from '@mantine/core'
-import { useForm } from 'react-hook-form'
+import { Modal, TextInput, TagsInput, Button, Stack, Group, Switch, ColorInput } from '@mantine/core'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Note } from '../../data/models/Note'
 import { useCreateNote, useUpdateNote } from '../hooks/useNoteQueries'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
+import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
 
 const noteSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Max 200 characters'),
@@ -37,7 +38,7 @@ export function CreateNoteModal({
   const [tags, setTags] = useState<string[]>([])
   const { profile } = useAuthUser()
 
-  const { register, handleSubmit, formState: { errors }, reset, setValue } = useForm<NoteFormData>({
+  const { register, control, handleSubmit, formState: { errors }, reset, setValue } = useForm<NoteFormData>({
     resolver: zodResolver(noteSchema),
     defaultValues: {
       title: '',
@@ -114,12 +115,19 @@ export function CreateNoteModal({
             {...register('title')}
             error={errors.title?.message}
           />
-          <Textarea
-            label="Content"
-            placeholder="Enter note content (optional)"
-            {...register('content')}
-            error={errors.content?.message}
-            rows={5}
+          <Controller
+            control={control}
+            name="content"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                value={field.value ?? ''}
+                label="Content"
+                placeholder="Enter note content (optional)"
+                error={errors.content?.message}
+                rows={5}
+              />
+            )}
           />
           <TagsInput
             label="Tags"

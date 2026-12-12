@@ -8,7 +8,7 @@ The primary purpose of the Notes module is to provide a simple yet powerful tool
 
 ## Features
 
-*   **Note Creation & Editing:** Create new notes with a rich text editor and edit existing ones.
+*   **Note Creation & Editing:** New notes and folder descriptions support Markdown with Edit/Preview modes. Existing rich-text notes retain their editor and formatting; an explicit, confirmed "Edit as Markdown" conversion is available. Plain-text notes open without conversion.
 *   **Folder Organization:** Organize notes into custom folders. In the Notes side panel, folders appear alongside Dashboard. Expand a folder to reveal its notes and subfolders; select a folder to open it or a note to edit it. The list updates as folders and notes change.
 *   **Dashboard:** A central view to see recent notes, folders, and other relevant information.
 *   **Search:** Full-text search functionality to quickly find notes.

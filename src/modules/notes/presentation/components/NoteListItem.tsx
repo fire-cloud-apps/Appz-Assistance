@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react'
 import { Note } from '../../data/models/Note'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 dayjs.extend(relativeTime)
 
@@ -20,7 +21,7 @@ function stripHtml(html: string): string {
 }
 
 export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemProps) {
-  const previewContent = stripHtml(note.content || '').slice(0, 150)
+  const previewContent = note.contentHtml ? stripHtml(note.content || '') : note.content || ''
 
   return (
     <UnstyledButton onClick={onClick} style={{ width: '100%' }}>
@@ -42,7 +43,7 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
             </Group>
             {previewContent && (
               <Text size="xs" c="dimmed" lineClamp={2}>
-                {previewContent}
+                {note.contentHtml ? previewContent : <MarkdownText value={previewContent} />}
               </Text>
             )}
             <Group gap="xs">

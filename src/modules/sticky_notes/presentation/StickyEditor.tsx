@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { ActionIcon, Alert, Button, Checkbox, Group, Modal, Select, Stack, TagsInput, Text, Textarea, TextInput } from '@mantine/core'
+import { ActionIcon, Alert, Button, Checkbox, Group, Modal, Select, Stack, TagsInput, Text, TextInput } from '@mantine/core'
+import { MarkdownEditor } from '../../../core/components/MarkdownEditor'
 import { Icon } from '@iconify/react'
 import { notifications } from '@mantine/notifications'
 import { stickyDb } from '../data/stickyDatabase'
@@ -44,6 +45,7 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
   const [status, setStatus] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved')
   const [error, setError] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const draftRef = useRef(initial)
   const dirtyRef = useRef(false)
   const lastSavedNote = useRef(initial)
@@ -177,7 +179,25 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
 
   return (
     <>
-      <Modal opened onClose={() => { void close() }} title="Edit sticky note" size="lg" closeOnClickOutside={false}>
+      <Modal.Root opened onClose={() => { void close() }} size={expanded ? 'max(70vw, var(--modal-size-lg))' : 'lg'} closeOnClickOutside={false}>
+        <Modal.Overlay />
+        <Modal.Content>
+          <Modal.Header>
+            <Modal.Title>Edit sticky note</Modal.Title>
+            <Group gap={4} ml="auto" wrap="nowrap">
+              <ActionIcon
+                variant="subtle"
+                aria-label={expanded ? 'Restore editor size' : 'Expand editor'}
+                title={expanded ? 'Restore editor size' : 'Expand editor'}
+                aria-pressed={expanded}
+                onClick={() => setExpanded(current => !current)}
+              >
+                <Icon icon={expanded ? 'lucide:minimize-2' : 'lucide:maximize-2'} width={18} />
+              </ActionIcon>
+              <Modal.CloseButton aria-label="Close sticky note" />
+            </Group>
+          </Modal.Header>
+          <Modal.Body>
         <Stack>
           {error && <Alert color="red" title="Save failed" role="alert">{error} Your edits are still in this editor. Copy them before leaving.</Alert>}
           {backupWarning && <Alert color="orange" role="alert">{backupWarning}</Alert>}
@@ -193,7 +213,7 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
           </Alert>}
           <TextInput label="Title" disabled={!!recovered} value={draft.title} onChange={event => edit(note => ({ ...note, title: event.currentTarget.value }))} />
           {draft.items === null ? (
-            <Textarea label="Note" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={event => edit(note => ({ ...note, text: event.currentTarget.value }))} />
+            <MarkdownEditor label="Note" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={text => edit(note => ({ ...note, text }))} />
           ) : (
             <Stack gap="xs">
               <Text size="sm" fw={500}>Checklist</Text>
@@ -284,7 +304,9 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
             </Group>
           </Group>
         </Stack>
-      </Modal>
+          </Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
       <Modal opened={historyOpen} onClose={() => setHistoryOpen(false)} title="Note history" size="lg">
         <Stack>
           {(protectedContext ? protectedVersions : versions)?.length === 0 && <Text c="dimmed">No earlier versions yet.</Text>}

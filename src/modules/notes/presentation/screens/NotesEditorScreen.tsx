@@ -45,10 +45,12 @@ function NotesEditorScreenContent() {
   const createNote = useCreateNote()
 
   useEffect(() => {
+    // Autosave refetches must not replace an in-progress draft.
+    if (initialLoadComplete) return
     if (existingNote) {
       setTitle(existingNote.title)
       setContent(existingNote.content)
-      setContentHtml(existingNote.contentHtml || existingNote.content || '')
+      setContentHtml(existingNote.contentHtml || '')
       setTags(existingNote.tags || [])
       setIsPinned(existingNote.isPinned)
       setIsFavorite(existingNote.isFavorite)
@@ -56,7 +58,7 @@ function NotesEditorScreenContent() {
     } else if (isCreating) {
       setInitialLoadComplete(true)
     }
-  }, [existingNote, isCreating])
+  }, [existingNote, isCreating, initialLoadComplete])
 
   const noteData: NoteData = {
     title,
@@ -116,8 +118,9 @@ function NotesEditorScreenContent() {
 
   const handleManualSave = useCallback(async () => {
     if (!title.trim()) return
-    await saveNow()
-  }, [title, saveNow])
+    if (isCreating) await saveNote(noteData)
+    else await saveNow()
+  }, [title, isCreating, saveNote, noteData, saveNow])
 
   const handleContentChange = (text: string, html: string) => {
     setContent(text)
@@ -176,6 +179,7 @@ function NotesEditorScreenContent() {
             </Text>
             <Tooltip label={isSaving ? 'Saving...' : 'Save now'}>
               <ActionIcon
+                aria-label="Save note"
                 variant="filled"
                 color="blue"
                 onClick={handleManualSave}
@@ -227,7 +231,8 @@ function NotesEditorScreenContent() {
 
         <Box>
           <NoteEditor
-            content={contentHtml || content}
+            content={content}
+            html={contentHtml}
             onChange={handleContentChange}
             placeholder="Start writing your note..."
           />

@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react'
 import {
   Modal,
   TextInput,
-  Textarea,
   NumberInput,
   MultiSelect,
   Button,
@@ -26,6 +25,7 @@ import { IconPicker } from '../../../../core/components/IconPicker'
 import type { FinancialGoal, Investor, Portfolio, SIP } from '../../domain/entities'
 import { FinancialProjectionService } from '../../domain/services'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
+import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
 
 const goalFormSchema = z
   .object({
@@ -366,12 +366,18 @@ export function GoalModal({
               )}
             />
           </Group>
-          <Textarea
-            label="Description"
-            placeholder="Describe the goal"
-            {...register('description')}
-            error={errors.description?.message}
-            minRows={2}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                label="Description"
+                placeholder="Describe the goal"
+                error={errors.description?.message}
+                minRows={2}
+              />
+            )}
           />
 
           <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">

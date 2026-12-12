@@ -1,10 +1,9 @@
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Modal,
   Button,
   TextInput,
-  Textarea,
   Select,
   Stack,
   Group,
@@ -15,6 +14,7 @@ import { useTaskStore, useCreateTask, useParentTasks } from '../presentation/hoo
 import { getToday } from '../../../core/utils/dateHelper'
 import { useState } from 'react'
 import { useAuthUser } from '../../../core/auth/useAuthUser'
+import { MarkdownEditor } from '../../../core/components/MarkdownEditor'
 
 export function CreateTaskModal() {
   const { isCreateModalOpen, closeCreateModal } = useTaskStore()
@@ -25,6 +25,7 @@ export function CreateTaskModal() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -89,28 +90,35 @@ export function CreateTaskModal() {
             {...register('title')}
           />
 
-          <Textarea
-            label="Description"
-            placeholder="Enter task description (supports tabs, multi-line, and formatted text)"
-            minRows={8}
-            autosize
-            maxRows={15}
-            variant="filled"
-            spellCheck={false}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') {
-                e.preventDefault()
-                const target = e.target as HTMLTextAreaElement
-                const start = target.selectionStart
-                const end = target.selectionEnd
-                const value = target.value
-                target.value = value.substring(0, start) + '\t' + value.substring(end)
-                target.selectionStart = target.selectionEnd = start + 1
-                setValue('description', target.value)
-              }
-            }}
-            error={errors.description?.message as string}
-            {...register('description')}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                value={field.value ?? ''}
+                label="Description"
+                placeholder="Enter task description in Markdown"
+                minRows={8}
+                autosize
+                maxRows={15}
+                variant="filled"
+                spellCheck={false}
+                onKeyDown={(e) => {
+                  if (e.key === 'Tab') {
+                    e.preventDefault()
+                    const target = e.target as HTMLTextAreaElement
+                    const start = target.selectionStart
+                    const end = target.selectionEnd
+                    const value = target.value
+                    target.value = value.substring(0, start) + '\t' + value.substring(end)
+                    target.selectionStart = target.selectionEnd = start + 1
+                    field.onChange(target.value)
+                  }
+                }}
+                error={errors.description?.message as string}
+              />
+            )}
           />
 
           <Select

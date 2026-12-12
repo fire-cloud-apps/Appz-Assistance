@@ -16,6 +16,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { getTaskManagerItemsPerPage, getPrimaryColor } from '../../../../core/services/userSettingsService'
 import dayjs from 'dayjs'
 import { useMediaQuery } from '@mantine/hooks'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 const ITEMS_PER_PAGE = 5
 
@@ -503,7 +504,7 @@ export function TaskAllTasksScreen() {
                                   <Text fw={600} size="sm" lineClamp={1}>{task.title}</Text>
                                   {task.description && (
                                     <Text size="xs" c="dimmed" lineClamp={1}>
-                                      {task.description}
+                                      <MarkdownText value={task.description} />
                                     </Text>
                                   )}
                                 </Box>
@@ -626,7 +627,7 @@ export function TaskAllTasksScreen() {
                             <Text fw={600} size="sm" lineClamp={1}>{task.title}</Text>
                             {task.description && (
                               <Text size="xs" c="dimmed" lineClamp={1}>
-                                {task.description}
+                                <MarkdownText value={task.description} />
                               </Text>
                             )}
                           </Box>

@@ -44,7 +44,7 @@ export function useDebouncedAutosave<T>({
   }, [hasChanges])
 
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || isSaving) return
 
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current)
@@ -57,12 +57,16 @@ export function useDebouncedAutosave<T>({
       setHasChanges(true)
       
       timeoutRef.current = setTimeout(async () => {
+        const snapshot = dataRef.current
+        const savedData = JSON.stringify(snapshot)
         setIsSaving(true)
         try {
-          await onSaveRef.current(dataRef.current)
-          lastSavedDataRef.current = JSON.stringify(dataRef.current)
+          await onSaveRef.current(snapshot)
+          lastSavedDataRef.current = savedData
           setLastSaved(new Date())
-          setHasChanges(false)
+          const stillDirty = JSON.stringify(dataRef.current) !== savedData
+          hasChangesRef.current = stillDirty
+          setHasChanges(stillDirty)
         } catch (error) {
           console.error('Autosave failed:', error)
         } finally {
@@ -76,7 +80,7 @@ export function useDebouncedAutosave<T>({
         clearTimeout(timeoutRef.current)
       }
     }
-  }, [data, delay, enabled])
+  }, [data, delay, enabled, isSaving])
 
   useEffect(() => {
     return () => {
@@ -98,11 +102,15 @@ export function useDebouncedAutosave<T>({
     }
 
     setIsSaving(true)
+    const snapshot = dataRef.current
+    const savedData = JSON.stringify(snapshot)
     try {
-      await onSaveRef.current(dataRef.current)
-      lastSavedDataRef.current = JSON.stringify(dataRef.current)
+      await onSaveRef.current(snapshot)
+      lastSavedDataRef.current = savedData
       setLastSaved(new Date())
-      setHasChanges(false)
+      const stillDirty = JSON.stringify(dataRef.current) !== savedData
+      hasChangesRef.current = stillDirty
+      setHasChanges(stillDirty)
     } catch (error) {
       console.error('Save failed:', error)
     } finally {

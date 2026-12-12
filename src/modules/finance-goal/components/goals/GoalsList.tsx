@@ -7,6 +7,7 @@ import { FinancialProjectionService } from '../../domain/services'
 import { Sparkline } from './Sparkline'
 import { useScenarioSettingsStore } from '../../presentation/hooks/useScenarioSettings'
 import { exportProjectionCsv } from '../../data/services/exportProjectionCsv'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 interface GoalsListProps {
   goals: FinancialGoal[]
@@ -190,7 +191,7 @@ function GoalCard({
             )}
             <Stack gap={2}>
               <Title order={5} lineClamp={1}>{goal.name}</Title>
-              <Text c="dimmed" size="xs" lineClamp={1}>{goal.description || 'No description'}</Text>
+              <Text c="dimmed" size="xs" lineClamp={1}><MarkdownText value={goal.description || 'No description'} /></Text>
             </Stack>
           </Group>
           <Group gap={4}>

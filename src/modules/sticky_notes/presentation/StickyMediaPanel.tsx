@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ActionIcon, Button, Group, Image, Loader, Modal, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Image, Loader, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
 import { stickyDb } from '../data/stickyDatabase'
@@ -17,10 +17,27 @@ function useAttachmentUrl(blob: Blob): string {
 
 function AttachmentPreview({ attachment, onRemove }: { attachment: StickyAttachment; onRemove: () => void }) {
   const url = useAttachmentUrl(attachment.blob)
+  const [previewOpened, setPreviewOpened] = useState(false)
   return (
     <Group justify="space-between" wrap="nowrap">
       {attachment.kind === 'image' || attachment.kind === 'drawing'
-        ? <Image src={url} alt={attachment.name} w={120} h={80} fit="contain" />
+        ? <>
+            <UnstyledButton aria-label={`Preview ${attachment.name}`} onClick={() => setPreviewOpened(true)} style={{ cursor: 'zoom-in' }}>
+              <Image src={url} alt={attachment.name} w={120} h={80} fit="contain" />
+            </UnstyledButton>
+            <Modal.Root opened={previewOpened} onClose={() => setPreviewOpened(false)} size="auto" centered zIndex={400}>
+              <Modal.Overlay />
+              <Modal.Content>
+                <Modal.Header>
+                  <Modal.Title>{attachment.name}</Modal.Title>
+                  <Modal.CloseButton aria-label="Close image preview" />
+                </Modal.Header>
+                <Modal.Body>
+                  <Image src={url} alt={attachment.name} fit="contain" mah="75vh" maw="90vw" />
+                </Modal.Body>
+              </Modal.Content>
+            </Modal.Root>
+          </>
         : <Group><Icon icon="lucide:audio-lines" /><audio controls preload="metadata" src={url} /></Group>}
       <Text size="xs" lineClamp={1}>{attachment.name}</Text>
       <ActionIcon color="red" variant="subtle" aria-label={`Remove ${attachment.name}`} onClick={onRemove}><Icon icon="lucide:trash-2" /></ActionIcon>

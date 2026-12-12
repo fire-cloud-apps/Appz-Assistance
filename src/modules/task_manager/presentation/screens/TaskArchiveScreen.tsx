@@ -14,6 +14,7 @@ import { TaskRepository } from '../../data/repositories/taskRepository'
 import { TaskDashboardHeader } from '../components/TaskDashboardHeader'
 import { TaskEmptyState } from '../components/TaskEmptyState'
 import { formatDateTime } from '../../../../core/utils/dateHelper'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 type StatusMeta = {
   label: string
@@ -224,7 +225,7 @@ export function TaskArchiveScreen() {
                           </Group>
                           {task.description && (
                             <Text size="xs" c="dimmed" lineClamp={1}>
-                              {task.description}
+                              <MarkdownText value={task.description} />
                             </Text>
                           )}
                           <Text size="xs" c="dimmed" mt="xs">

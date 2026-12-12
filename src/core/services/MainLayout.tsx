@@ -29,7 +29,6 @@ import { financeSearchModule } from '../../modules/finance-goal/data/globalSearc
 import { stickySearchModule } from '../../modules/sticky_notes/data/globalSearch'
 import { useStickyMaintenance } from '../../modules/sticky_notes/presentation/useStickyMaintenance'
 import { StickyFloatingPanel } from '../../modules/sticky_notes/presentation/StickyFloatingPanel'
-import { StickyQuickCaptureButton } from '../../modules/sticky_notes/presentation/StickyQuickCaptureButton'
 
 const hasAuthCallbackParams = () => {
   if (typeof window === 'undefined') return false
@@ -246,8 +245,6 @@ export function MainLayout() {
           breakTimerTimeRemaining={timeRemaining}
           onAboutClick={openAboutModal}
           searchControl={
-            <>
-            {modules.some(module => module.id === 'sticky-notes' && !module.disabled) && <StickyQuickCaptureButton />}
             <GlobalSearchControl
               modules={[taskSearchModule, stickySearchModule, notesSearchModule, financeSearchModule].filter(
                 searchModule => modules.some(module => module.id === searchModule.id && !module.disabled)
@@ -258,7 +255,6 @@ export function MainLayout() {
                 navigate(item.path)
               }}
             />
-            </>
           }
         />
       </AppShell.Header>

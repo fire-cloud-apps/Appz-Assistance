@@ -1,4 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Button, Group, SegmentedControl, Stack } from '@mantine/core'
+import TurndownService from 'turndown'
+import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
 import { useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -18,12 +21,22 @@ import classes from './NoteEditor.module.css'
 
 interface NoteEditorProps {
   content: string
+  html?: string
   onChange: (content: string, html: string) => void
   placeholder?: string
 }
 
-export function NoteEditor({ content, onChange, placeholder = 'Start writing your note...' }: NoteEditorProps) {
+export function NoteEditor({ content, html, onChange, placeholder = 'Start writing your note...' }: NoteEditorProps) {
+  if (!html) {
+    return <MarkdownEditor label="Note" value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={12} />
+  }
+
+  return <RichNoteEditor content={html} onChange={onChange} placeholder={placeholder} />
+}
+
+function RichNoteEditor({ content, onChange, placeholder }: NoteEditorProps) {
   const isInternalUpdate = useRef(false)
+  const [mode, setMode] = useState('edit')
   
   const editor = useEditor({
     extensions: [
@@ -60,18 +73,41 @@ export function NoteEditor({ content, onChange, placeholder = 'Start writing you
     if (editor && !isInternalUpdate.current) {
       const currentHtml = editor.getHTML()
       if (content !== currentHtml && content !== editor.getText()) {
-        editor.commands.setContent(content || '')
+        editor.commands.setContent(content || '', { emitUpdate: false })
       }
     }
     isInternalUpdate.current = false
   }, [content, editor])
+
+  useEffect(() => {
+    editor?.setEditable(mode === 'edit', false)
+  }, [editor, mode])
 
   if (!editor) {
     return null
   }
 
   return (
+    <Stack gap="xs">
+      <Group justify="space-between">
+        <SegmentedControl
+          aria-label="Note mode"
+          value={mode}
+          onChange={setMode}
+          data={[{ value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }]}
+        />
+        <Button size="xs" variant="subtle" onClick={() => {
+          if (!window.confirm('Convert this rich-text note to Markdown? Colors, alignment, and other rich-text-only formatting will be removed.')) return
+          const converter = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })
+          converter.addRule('taskItem', {
+            filter: node => node.nodeName === 'LI' && node.getAttribute('data-type') === 'taskItem',
+            replacement: (text, node) => `\n- [${node.getAttribute('data-checked') === 'true' ? 'x' : ' '}] ${text.trim()}\n`,
+          })
+          onChange(converter.turndown(editor.getHTML()), '')
+        }}>Edit as Markdown</Button>
+      </Group>
     <RichTextEditor editor={editor} className={classes.notesEditor}>
+      {mode === 'edit' && (
       <RichTextEditor.Toolbar sticky stickyOffset="74px">
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold />
@@ -124,8 +160,10 @@ export function NoteEditor({ content, onChange, placeholder = 'Start writing you
           <RichTextEditor.TaskList />
         </RichTextEditor.ControlsGroup>
       </RichTextEditor.Toolbar>
+      )}
 
       <RichTextEditor.Content />
     </RichTextEditor>
+    </Stack>
   )
 }

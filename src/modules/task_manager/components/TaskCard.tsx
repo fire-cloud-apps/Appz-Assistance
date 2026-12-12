@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react'
 import { Task } from '../data/models'
 import { getRecurrenceLabel } from '../../../core/utils/recurrenceHelper'
 import { formatDateTime } from '../utils/dateUtils'
+import { MarkdownPreview } from '../../../core/components/MarkdownPreview'
 
 interface TaskCardProps {
   task: Task
@@ -87,8 +88,9 @@ export function TaskCard({ task, isExpanded, onToggle, onSelect, showExpand = fa
           <Box mt="xs" pt="xs" style={{ borderTop: '1px solid var(--mantine-color-gray-3)' }}>
             <Stack gap="xs">
               {task.description && (
-                <Box component="pre" className="task-description" c="dimmed" style={{ fontSize: 'var(--mantine-font-size-sm)' }}>
-                  <strong>Description:</strong> {'\n'}{task.description}
+                <Box c="dimmed" fz="sm">
+                  <Text size="sm" fw={600}>Description:</Text>
+                  <MarkdownPreview value={task.description} />
                 </Box>
               )}
               <Group gap="lg">

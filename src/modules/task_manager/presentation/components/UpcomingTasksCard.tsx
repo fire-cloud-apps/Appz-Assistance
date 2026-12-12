@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
 import { Task } from '../../data/models'
 import { StatusIcon } from '../../../../core/components/StatusIcon'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 import dayjs from 'dayjs'
 
 interface UpcomingTasksCardProps {
@@ -125,7 +126,7 @@ export function UpcomingTasksCard({ tasks, onCompleteTask }: UpcomingTasksCardPr
                         </Text>
                         {task.description && (
                           <Text size="xs" c="dimmed" lineClamp={1}>
-                            {task.description}
+                            <MarkdownText value={task.description} />
                           </Text>
                         )}
                       </Box>

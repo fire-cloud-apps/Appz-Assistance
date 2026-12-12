@@ -1,19 +1,37 @@
 .card {
+  position: relative;
+  border-left: 4px solid var(--mantine-primary-color-filled);
   background-color: var(--mantine-color-body);
-  background-repeat: no-repeat;
-  background-position: right 16px bottom 16px;
-  background-size: 64px;
-  background-blend-mode: soft-light;
 }
 
-.card[data-color='red'] { background-color: light-dark(var(--mantine-color-red-0), var(--mantine-color-red-9)); }
-.card[data-color='orange'] { background-color: light-dark(var(--mantine-color-orange-0), var(--mantine-color-orange-9)); }
-.card[data-color='yellow'] { background-color: light-dark(var(--mantine-color-yellow-0), var(--mantine-color-yellow-9)); }
-.card[data-color='green'] { background-color: light-dark(var(--mantine-color-green-0), var(--mantine-color-green-9)); }
-.card[data-color='cyan'] { background-color: light-dark(var(--mantine-color-cyan-0), var(--mantine-color-cyan-9)); }
-.card[data-color='blue'] { background-color: light-dark(var(--mantine-color-blue-0), var(--mantine-color-blue-9)); }
-.card[data-color='violet'] { background-color: light-dark(var(--mantine-color-violet-0), var(--mantine-color-violet-9)); }
-.card[data-color='pink'] { background-color: light-dark(var(--mantine-color-pink-0), var(--mantine-color-pink-9)); }
+.cardContent {
+  position: relative;
+  flex: 1;
+}
+
+.backgroundIcon {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.floatingIcon {
+  right: 12px;
+  bottom: 12px;
+}
+
+.card[data-color='red'] { border-left-color: var(--mantine-color-red-filled); }
+.card[data-color='orange'] { border-left-color: var(--mantine-color-orange-filled); }
+.card[data-color='yellow'] { border-left-color: var(--mantine-color-yellow-filled); }
+.card[data-color='green'] { border-left-color: var(--mantine-color-green-filled); }
+.card[data-color='cyan'] { border-left-color: var(--mantine-color-cyan-filled); }
+.card[data-color='blue'] { border-left-color: var(--mantine-color-blue-filled); }
+.card[data-color='violet'] { border-left-color: var(--mantine-color-violet-filled); }
+.card[data-color='pink'] { border-left-color: var(--mantine-color-pink-filled); }
 
 .preview {
   height: auto;
@@ -31,11 +49,36 @@
   -webkit-box-orient: vertical;
 }
 
+.checklistPreview {
+  position: relative;
+  min-height: 3rem;
+}
+
+.checklistItems {
+  pointer-events: none;
+}
+
+.checklistLabel {
+  overflow-wrap: anywhere;
+}
+
+.checklistOpen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .noteIcon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
+  display: inline-block;
   flex: 0 0 auto;
+  background-color: var(--mantine-primary-color-filled);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
 }
 
 .drawingCanvas {

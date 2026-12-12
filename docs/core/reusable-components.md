@@ -55,6 +55,16 @@ Here's a list of some key reusable components found in `src/core/components` and
 
 Matching tests run with `node --test tests/globalSearch.test.mjs` on a Node version supporting TypeScript type stripping.
 
+### 5. Markdown editing and display
+
+*   `MarkdownEditor` provides controlled Mantine **Edit** and **Preview** modes. Switching modes does not change the source or save a rendered copy.
+*   `MarkdownPreview` renders headings, emphasis, links, lists, GFM tables and task lists, blockquotes, and fenced code. Styling follows Mantine's theme; existing plain-text line breaks remain visible.
+*   `MarkdownText` produces non-interactive text excerpts for cards and lists without exposing Markdown formatting syntax.
+*   Note bodies, folder descriptions, task/subtask descriptions, task activity notes, and financial goal descriptions use these shared components. Titles and structured checklist items remain plain text.
+*   Markdown stays in the existing string fields and existing persistence/backup flows. No database migration or backend service is required.
+*   Embedded HTML is not executed, unsafe link protocols are filtered, and images appear as links instead of making automatic remote requests. Previewing stays local.
+*   Run focused rendering checks with `node --test tests/markdown.test.mjs` using Node 22.15+ (the test loader uses Node's synchronous module hooks and the existing TypeScript compiler).
+
 ### Common Reusable UI Patterns (often implemented with Mantine components)
 
 Beyond explicitly defined components, the application leverages Mantine's rich set of components to create consistent UI patterns:

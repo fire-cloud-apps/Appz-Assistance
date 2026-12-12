@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newStickyNote, nextReminderDate, noteText } from '../src/modules/sticky_notes/domain/stickyNote.ts'
+import { iconifySvgUrl } from '../src/modules/sticky_notes/data/iconifyUrl.ts'
+
+test('Iconify SVG requests use separate icon set and name path segments', () => {
+  assert.equal(iconifySvgUrl('material-symbols:project'), 'https://api.iconify.design/material-symbols/project.svg')
+  assert.equal(iconifySvgUrl('mdi:home'), 'https://api.iconify.design/mdi/home.svg')
+  assert.throws(() => iconifySvgUrl('mdi:../home'), /Invalid icon name/)
+})
 
 test('new sticky notes have independent IDs and searchable checklist content', () => {
   const first = newStickyNote([{ id: 'item', text: 'Buy coffee', checked: false }])

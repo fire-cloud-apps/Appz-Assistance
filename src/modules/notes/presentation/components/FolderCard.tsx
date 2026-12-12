@@ -2,6 +2,7 @@ import { Card, Group, Text, Stack, ActionIcon, Menu } from '@mantine/core'
 import { Icon } from '@iconify/react'
 import { Folder } from '../../data/models/Folder'
 import { useNoteCountByFolder } from '../hooks/useNoteQueries'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 interface FolderCardProps {
   folder: Folder
@@ -97,7 +98,7 @@ export function FolderCard({
       </Group>
       {folder.description && (
         <Text size="sm" c="dimmed" mt="sm" lineClamp={2}>
-          {folder.description}
+          <MarkdownText value={folder.description} />
         </Text>
       )}
     </Card>

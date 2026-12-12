@@ -4,7 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
 import { stickyDb } from '../data/stickyDatabase'
-import { iconDataUrl } from './IconifyPicker'
+import { StickyNoteIcon } from './StickyNoteIcon'
+import { MarkdownText } from '../../../core/components/MarkdownPreview'
+import classes from './StickyNotesScreen.module.css'
 
 const STORAGE_KEY = 'sticky-floating-note'
 
@@ -33,16 +35,15 @@ export function StickyFloatingPanel() {
     <Paper className="sticky-floating-panel" withBorder shadow="lg" p="sm" style={{
       position: 'fixed', right: 20, bottom: 20, width: 'min(320px, calc(100vw - 40px))',
       zIndex: 300, backgroundColor: 'var(--mantine-color-body)',
-      backgroundImage: note.icon ? `url("${iconDataUrl(note.icon)}")` : undefined,
-      backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px bottom 12px', backgroundSize: 44,
     }}>
-      <Stack gap="xs">
+      {note.icon && <StickyNoteIcon icon={note.icon} size={44} className={`${classes.backgroundIcon} ${classes.floatingIcon}`} />}
+      <Stack gap="xs" className={classes.cardContent}>
         <Group justify="space-between" wrap="nowrap">
           <Text fw={600} lineClamp={1}>{note.title || 'Untitled note'}</Text>
           <ActionIcon aria-label="Close floating note" variant="subtle" onClick={close}><Icon icon="lucide:x" /></ActionIcon>
         </Group>
         <Text size="sm" lineClamp={5} style={{ whiteSpace: 'pre-wrap' }}>
-          {note.items ? note.items.map(item => `${item.checked ? '☑' : '☐'} ${item.text}`).join('\n') : note.text || 'Empty note'}
+          {note.items ? note.items.map(item => `${item.checked ? '☑' : '☐'} ${item.text}`).join('\n') : <MarkdownText value={note.text || 'Empty note'} />}
         </Text>
         <Box><Button size="xs" variant="light" onClick={() => navigate(`/sticky-notes/note/${note.id}`)}>Open to edit</Button></Box>
       </Stack>

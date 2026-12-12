@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   Box,
   Text,
-  Textarea,
   TextInput,
   Button,
   Stack,
@@ -16,6 +15,8 @@ import { Icon } from '@iconify/react'
 import { formatDateTime } from '../../../core/utils/dateHelper'
 import { useActivities, useAddActivity, useDeleteActivity } from '../presentation/hooks'
 import { TaskActivity } from '../../../core/database/taskActivity'
+import { MarkdownEditor } from '../../../core/components/MarkdownEditor'
+import { MarkdownPreview } from '../../../core/components/MarkdownPreview'
 
 interface ActivityLogProps {
   taskId: string
@@ -65,10 +66,10 @@ export function ActivityLog({ taskId }: ActivityLogProps) {
             variant="filled"
             label="Activity"
           />
-          <Textarea
+          <MarkdownEditor
             placeholder="Additional notes (optional)"
             value={newNotes}
-            onChange={(e) => setNewNotes(e.target.value)}
+            onChange={setNewNotes}
             minRows={4}
             autosize
             maxRows={8}
@@ -125,9 +126,7 @@ export function ActivityLog({ taskId }: ActivityLogProps) {
                   }
                 >
                   {activity.notes && (
-                    <Box component="pre" className="task-description" c="dimmed" mt="xs" style={{ fontSize: 'var(--mantine-font-size-sm)' }}>
-                      {activity.notes}
-                    </Box>
+                    <MarkdownPreview value={activity.notes} c="dimmed" mt="xs" fz="sm" />
                   )}
                   <Text size="xs" c="dimmed" mt="xs">
                     {formatDateTime(activity.createdAt)}

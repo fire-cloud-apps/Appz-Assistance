@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react' // Added
-import { useForm } from 'react-hook-form' // Added
+import { Controller, useForm } from 'react-hook-form' // Added
 import { zodResolver } from '@hookform/resolvers/zod' // Added
 import dayjs from 'dayjs'
 import {
   Button,
   TextInput,
-  Textarea,
   Select,
   Stack,
   Group,
@@ -35,6 +34,7 @@ import { Task, RecurrencePattern } from '../../data/models'
 import { RecurrencePicker } from '../../components/RecurrencePicker'
 import { getRecurrenceLabel } from '../../../../core/utils/recurrenceHelper'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
+import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
 
 // Removed type TaskFormValues = z.infer<typeof createTaskSchema>
 // Removed type UpdateTaskFormValues = z.infer<typeof updateTaskSchema>
@@ -59,6 +59,7 @@ export function TaskFormScreen() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -191,28 +192,35 @@ export function TaskFormScreen() {
             autoFocus
           />
 
-          <Textarea
-            label="Description"
-            placeholder="Enter task description (supports tabs, multi-line, and formatted text)"
-            minRows={8}
-            autosize
-            maxRows={15}
-            variant="filled"
-            spellCheck={false}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') {
-                e.preventDefault()
-                const target = e.target as HTMLTextAreaElement
-                const start = target.selectionStart
-                const end = target.selectionEnd
-                const value = target.value
-                target.value = value.substring(0, start) + '\t' + value.substring(end)
-                target.selectionStart = target.selectionEnd = start + 1
-                setValue('description', target.value)
-              }
-            }}
-            error={errors.description?.message as string}
-            {...register('description')}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                value={field.value ?? ''}
+                label="Description"
+                placeholder="Enter task description in Markdown"
+                minRows={8}
+                autosize
+                maxRows={15}
+                variant="filled"
+                spellCheck={false}
+                onKeyDown={(e) => {
+                  if (e.key === 'Tab') {
+                    e.preventDefault()
+                    const target = e.target as HTMLTextAreaElement
+                    const start = target.selectionStart
+                    const end = target.selectionEnd
+                    const value = target.value
+                    target.value = value.substring(0, start) + '\t' + value.substring(end)
+                    target.selectionStart = target.selectionEnd = start + 1
+                    field.onChange(target.value)
+                  }
+                }}
+                error={errors.description?.message as string}
+              />
+            )}
           />
 
           <Select

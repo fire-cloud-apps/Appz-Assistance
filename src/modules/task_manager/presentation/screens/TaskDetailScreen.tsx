@@ -27,6 +27,7 @@ import { SubtaskModal } from '../../components/SubtaskModal'
 import { getRecurrenceLabel } from '../../../../core/utils/recurrenceHelper'
 import dayjs from 'dayjs'
 import { formatDateTime } from '../../utils/dateUtils'
+import { MarkdownPreview } from '../../../../core/components/MarkdownPreview'
 
 export function TaskDetailScreen() {
   const { id } = useParams<{ id: string }>()
@@ -145,9 +146,7 @@ export function TaskDetailScreen() {
                 <Divider />
                 <Box>
                   <Text fw={600} mb="xs">Description</Text>
-                  <Box component="pre" className="task-description">
-                    {task.description}
-                  </Box>
+                  <MarkdownPreview value={task.description} />
                 </Box>
               </>
             )}

@@ -6,11 +6,13 @@ This document describes the `NotesEditorScreen`, which provides a rich interface
 
 *   **Note Creation:** Allows users to create new notes. If initiated from a folder view, the note is pre-assigned to that folder.
 *   **Note Editing:** Enables comprehensive editing of existing notes, including title, content, tags, and status.
-*   **Rich Text Editor:** Integrates a full-featured rich text editor (`NoteEditor`) for formatting note content (bold, italics, lists, etc.).
+*   **Markdown Editor:** New and plain-text notes use Markdown with Edit/Preview modes. The original source is saved in `content`, with an empty `contentHtml`.
+*   **Rich Text Compatibility:** Notes with saved `contentHtml` retain the existing rich-text editor and gain a read-only Preview mode. "Edit as Markdown" explicitly converts the note after confirmation; colors, alignment, and other HTML-only formatting may be lost. Switching Edit/Preview alone never converts content.
 *   **Title Input:** A prominent text input field for the note's title.
 *   **Tagging System:** Users can add multiple tags to a note using a `TagsInput` component, aiding in organization and search.
 *   **Pin/Favorite Toggles:** Dedicated `Switch` components to mark a note as "pinned" (for quick access) or "favorite" (for important notes).
 *   **Autosave Functionality:** Automatically saves changes to the note content and metadata after a short delay, preventing data loss.
+*   **Draft Preservation:** Autosave tracks the snapshot actually written, queues newer edits for another save, and does not replace the local draft when query invalidation refreshes the saved record. New notes can be saved manually from either Edit or Preview mode.
 *   **Manual Save Option:** A button to explicitly trigger a save operation at any time.
 *   **Saving Status Indicator:** Displays real-time feedback on the saving status (e.g., "Saving...", "Typing...", "Saved X time ago", "New note", "No changes").
 *   **Word Count:** Shows the total number of words in the note's content.
@@ -70,7 +72,6 @@ The screen utilizes a combination of Mantine UI components for layout, input, an
 ## 6. Enhancements / UX Improvements
 
 *   **Version History:** Implement a version history feature to allow users to revert to previous versions of a note.
-*   **Markdown Support:** Add an option to switch between rich text and Markdown editing modes.
 *   **Image/File Upload:** Integrate functionality to embed images or attach files to notes.
 *   **Collaboration Features:** For multi-user environments, add real-time collaboration capabilities.
 *   **Note Templates:** Allow users to create notes from predefined templates.

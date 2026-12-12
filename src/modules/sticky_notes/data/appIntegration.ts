@@ -55,10 +55,12 @@ export async function promoteStickyToNotes(note: StickyNote, folderId: string, m
   const now = new Date().toISOString()
   const content = note.items
     ? `<ul data-type="taskList">${note.items.map(item => `<li data-type="taskItem" data-checked="${item.checked}"><label><input type="checkbox"${item.checked ? ' checked' : ''}><span></span></label><div><p>${escapeHtml(item.text)}</p></div></li>`).join('')}</ul>`
-    : note.text.split(/\n{2,}/).map(line => `<p>${escapeHtml(line).replace(/\n/g, '<br>')}</p>`).join('')
+    : ''
   const sourceLink = `<p><a href="/sticky-notes/note/${note.id}">Source sticky note</a></p>`
   const promoted: Note = {
-    id, folderId, title: note.title || 'Untitled note', content: note.text, contentHtml: `${content}${sourceLink}`,
+    id, folderId, title: note.title || 'Untitled note',
+    content: note.items ? note.text : `${note.text}\n\n[Source sticky note](/sticky-notes/note/${note.id})`,
+    contentHtml: note.items ? `${content}${sourceLink}` : '',
     tags: [...note.labels], isPinned: false, isFavorite: false, createdAt: now, updatedAt: now,
     isDeleted: false, sync: false, userId: '',
   }

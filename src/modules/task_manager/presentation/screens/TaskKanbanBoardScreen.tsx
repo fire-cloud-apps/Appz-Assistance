@@ -25,6 +25,7 @@ import {
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { useChildTasks } from '../hooks/useTaskQueries'
+import { MarkdownText } from '../../../../core/components/MarkdownPreview'
 
 type StatusKey = 'Pending' | 'InProgress' | 'Completed' | 'Cancelled'
 
@@ -307,7 +308,7 @@ function KanbanTaskCard({
         </Group>
         {hasDescription && (
           <Text size="xs" c="dimmed" lineClamp={2}>
-            {task.description}
+            <MarkdownText value={task.description ?? ''} />
           </Text>
         )}
         <Group justify="space-between" align="center">

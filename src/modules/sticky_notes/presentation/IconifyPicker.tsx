@@ -3,17 +3,15 @@ import { ActionIcon, Alert, Box, Button, Group, Loader, Modal, SimpleGrid, Stack
 import { Icon } from '@iconify/react'
 import type { StickyIcon } from '../domain/stickyNote'
 import { sanitizeIconSvg } from '../data/sanitizeIconSvg'
+import { iconifySvgUrl } from '../data/iconifyUrl'
+import { StickyNoteIcon } from './StickyNoteIcon'
 
 const iconifyApi = 'https://api.iconify.design'
 
 async function loadIcon(name: string, signal: AbortSignal): Promise<StickyIcon> {
-  const response = await fetch(`${iconifyApi}/${encodeURIComponent(name.replace(':', '/'))}.svg`, { signal })
-  if (!response.ok) throw new Error(`Icon search failed (${response.status}).`)
+  const response = await fetch(iconifySvgUrl(name), { signal })
+  if (!response.ok) throw new Error(`Could not load the selected icon (${response.status}).`)
   return { name, svg: sanitizeIconSvg(await response.text()) }
-}
-
-export function iconDataUrl(icon: StickyIcon): string {
-  return `data:image/svg+xml,${encodeURIComponent(icon.svg)}`
 }
 
 export function IconifyPicker({ value, onChange, disabled = false }: { value?: StickyIcon | null; onChange: (icon: StickyIcon | null) => void; disabled?: boolean }) {
@@ -58,6 +56,7 @@ export function IconifyPicker({ value, onChange, disabled = false }: { value?: S
 
   const pick = async (name: string) => {
     const controller = new AbortController()
+    setError('')
     try {
       onChange(await loadIcon(name, controller.signal))
       setOpened(false)
@@ -69,7 +68,7 @@ export function IconifyPicker({ value, onChange, disabled = false }: { value?: S
   return (
     <>
       <Group>
-        <Button variant="light" leftSection={value ? <img src={iconDataUrl(value)} width={18} height={18} alt="" /> : <Icon icon="lucide:icons" />} disabled={disabled} onClick={() => setOpened(true)}>
+        <Button variant="light" leftSection={value ? <StickyNoteIcon icon={value} size={18} /> : <Icon icon="lucide:icons" />} disabled={disabled} onClick={() => setOpened(true)}>
           {value ? value.name : 'Choose icon'}
         </Button>
         {value && <ActionIcon aria-label="Remove note icon" variant="subtle" disabled={disabled} onClick={() => onChange(null)}><Icon icon="lucide:x" /></ActionIcon>}
@@ -84,7 +83,7 @@ export function IconifyPicker({ value, onChange, disabled = false }: { value?: S
             {names.map(name => (
               <Button key={name} variant="subtle" size="compact-sm" aria-label={`Select ${name}`} title={name} onClick={() => void pick(name)}>
                 <Box component="span" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Icon icon={name} width={20} />
+                  <Icon icon={name} width={20} color="var(--mantine-primary-color-filled)" />
                   <Text size="xs" lineClamp={1}>{name.split(':')[1]}</Text>
                 </Box>
               </Button>

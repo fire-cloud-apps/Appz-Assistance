@@ -7,6 +7,7 @@ import { NoteListItem } from '../components/NoteListItem'
 import { CreateFolderModal, CreateNoteModal, DeleteConfirmationModal } from '../components'
 import { useNoteStore } from '../hooks/useNoteStore'
 import { useState } from 'react'
+import { MarkdownPreview } from '../../../../core/components/MarkdownPreview'
 
 export function NotesFolderViewScreen() {
   const navigate = useNavigate()
@@ -160,7 +161,7 @@ export function NotesFolderViewScreen() {
         </Group>
 
         {folder.description && (
-          <Text c="dimmed">{folder.description}</Text>
+          <MarkdownPreview value={folder.description} c="dimmed" />
         )}
 
         {subFolders.length > 0 && (

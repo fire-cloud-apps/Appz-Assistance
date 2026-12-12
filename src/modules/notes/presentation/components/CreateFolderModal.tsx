@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Modal, TextInput, Textarea, Button, Stack, Group, ColorInput, Text } from '@mantine/core'
-import { useForm } from 'react-hook-form'
+import { Modal, TextInput, Button, Stack, Group, ColorInput, Text } from '@mantine/core'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Folder } from '../../data/models/Folder'
 import { useFolderById, useCreateFolder, useUpdateFolder } from '../hooks/useNoteQueries'
+import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
 
 const folderSchema = z.object({
   name: z.string().trim().min(1, 'Folder name is required').max(100, 'Max 100 characters'),
@@ -35,7 +36,7 @@ export function CreateFolderModal({
   const [color, setColor] = useState<string | undefined>(undefined)
   const [saveError, setSaveError] = useState(false)
 
-  const { register, handleSubmit, formState: { errors }, reset, setValue } = useForm<FolderFormData>({
+  const { register, control, handleSubmit, formState: { errors }, reset, setValue } = useForm<FolderFormData>({
     resolver: zodResolver(folderSchema),
     defaultValues: {
       name: '',
@@ -119,12 +120,19 @@ export function CreateFolderModal({
             {...register('name')}
             error={errors.name?.message}
           />
-          <Textarea
-            label="Description"
-            placeholder="Enter description (optional)"
-            {...register('description')}
-            error={errors.description?.message}
-            rows={3}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <MarkdownEditor
+                {...field}
+                value={field.value ?? ''}
+                label="Description"
+                placeholder="Enter description (optional)"
+                error={errors.description?.message}
+                rows={3}
+              />
+            )}
           />
           <ColorInput
             label="Color"

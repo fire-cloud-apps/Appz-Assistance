@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ActionIcon, Alert, Badge, Box, Button, Card, Checkbox, Group, Loader, Menu, Modal, PasswordInput, Select, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Alert, Badge, Box, Button, Card, Checkbox, Group, Loader, Menu, Modal, PasswordInput, Select, SimpleGrid, Stack, Text, TextInput, Title, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -10,7 +10,8 @@ import { newStickyNote, noteText, type StickyNote, type StickyTemplate } from '.
 import { StickyEditor } from './StickyEditor'
 import classes from './StickyNotesScreen.module.css'
 import { convertStickyToTask, promoteStickyToNotes } from '../data/appIntegration'
-import { iconDataUrl } from './IconifyPicker'
+import { StickyNoteIcon } from './StickyNoteIcon'
+import { MarkdownText } from '../../../core/components/MarkdownPreview'
 import { folderRepository } from '../../notes/data/repositories'
 
 async function perform(action: () => Promise<void>, success?: string) {
@@ -49,27 +50,41 @@ function NoteCard({
     void perform(() => changeSticky(note.id, change), message)
   }
   return (
-    <Card withBorder className={classes.card} data-color={note.color} p="md" style={note.icon ? { backgroundImage: `url("${iconDataUrl(note.icon)}")` } : undefined}>
-      <Stack gap="xs">
+    <Card withBorder className={classes.card} data-color={note.color} p="md">
+      {note.icon && <StickyNoteIcon icon={note.icon} size={160} className={classes.backgroundIcon} />}
+      <Stack gap="xs" className={classes.cardContent}>
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             {!trash && <Checkbox aria-label={`Select ${note.title || 'untitled note'}`} disabled={!!note.sealed} checked={selected} onChange={onSelect} />}
-            {note.icon && <img className={classes.noteIcon} src={iconDataUrl(note.icon)} alt="" aria-hidden="true" />}
+            {note.icon && <StickyNoteIcon icon={note.icon} />}
             <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>{note.title || 'Untitled note'}</Text>
           </Group>
           {!trash && !note.sealed && <ActionIcon variant="subtle" aria-label={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => update(current => ({ ...current, pinned: !current.pinned }))}><Icon icon={note.pinned ? 'lucide:pin-off' : 'lucide:pin'} /></ActionIcon>}
         </Group>
-        <Button variant="subtle" color="gray" justify="flex-start" className={classes.preview} onClick={open} aria-label={`Open ${note.title || 'untitled note'}`}>
-          <span>
-            {note.items === null ? note.text || 'Empty note' : note.items.map(item => `${item.checked ? '☑' : '☐'} ${item.text}`).join('\n') || 'Empty checklist'}
-          </span>
-        </Button>
+        {note.items?.length ? (
+          <Box className={classes.checklistPreview}>
+            <Stack gap="xs" aria-hidden="true" className={classes.checklistItems}>
+              {note.items.slice(0, 5).map(item => (
+                <Checkbox key={item.id} size="xs" checked={item.checked} readOnly tabIndex={-1} label={item.text} classNames={{ label: classes.checklistLabel }} />
+              ))}
+              {note.items.length > 5 && <Text size="xs" c="dimmed">+{note.items.length - 5} more</Text>}
+            </Stack>
+            <VisuallyHidden id={`sticky-checklist-${note.id}`}>
+              {note.items.map(item => `${item.checked ? 'Completed' : 'Not completed'}: ${item.text}`).join('. ')}
+            </VisuallyHidden>
+            <UnstyledButton className={classes.checklistOpen} onClick={open} aria-label={`Open ${note.title || 'untitled note'}`} aria-describedby={`sticky-checklist-${note.id}`} />
+          </Box>
+        ) : (
+          <Button variant="subtle" color="gray" justify="flex-start" className={classes.preview} onClick={open} aria-label={`Open ${note.title || 'untitled note'}`}>
+            <span>{note.items === null ? <MarkdownText value={note.text || 'Empty note'} /> : 'Empty checklist'}</span>
+          </Button>
+        )}
         {note.labels.length > 0 && <Group gap={4}>{note.labels.map(label => <Badge key={label} variant="light" color="gray">{label}</Badge>)}</Group>}
         {note.reminder && <Text size="xs" c="dimmed">Reminder: {new Date(note.reminder.snoozedUntil ?? note.reminder.dueAt).toLocaleString()}{note.reminder.repeat !== 'none' ? ` · ${note.reminder.repeat}` : ''}{note.reminder.snoozedUntil ? ' · snoozed' : ''}</Text>}
         {trash && note.deletedAt && <Text size="xs" c="dimmed">Deleted {new Date(note.deletedAt).toLocaleString()}</Text>}
-        <Group justify="space-between" gap="xs">
+        <Group justify="space-between" gap="xs" mt="auto" wrap="nowrap">
           <Text size="xs" c="dimmed">Edited {new Date(note.updatedAt).toLocaleDateString()}</Text>
-          <Group gap={2}>
+          <Group gap={2} wrap="nowrap">
             {!trash && !note.sealed && <ActionIcon variant="subtle" aria-label={note.favorite ? 'Remove favorite' : 'Add favorite'} onClick={() => update(current => ({ ...current, favorite: !current.favorite }))}><Icon icon={note.favorite ? 'lucide:star-off' : 'lucide:star'} /></ActionIcon>}
             <Menu withinPortal position="bottom-end">
               <Menu.Target><ActionIcon variant="subtle" aria-label={`More actions for ${note.title || 'untitled note'}`}><Icon icon="lucide:more-vertical" /></ActionIcon></Menu.Target>
