@@ -26,6 +26,10 @@ import { GlobalSearchControl } from '../components/GlobalSearchControl'
 import { taskSearchModule } from '../../modules/task_manager/data/globalSearch'
 import { notesSearchModule } from '../../modules/notes/data/globalSearch'
 import { financeSearchModule } from '../../modules/finance-goal/data/globalSearch'
+import { stickySearchModule } from '../../modules/sticky_notes/data/globalSearch'
+import { useStickyMaintenance } from '../../modules/sticky_notes/presentation/useStickyMaintenance'
+import { StickyFloatingPanel } from '../../modules/sticky_notes/presentation/StickyFloatingPanel'
+import { StickyQuickCaptureButton } from '../../modules/sticky_notes/presentation/StickyQuickCaptureButton'
 
 const hasAuthCallbackParams = () => {
   if (typeof window === 'undefined') return false
@@ -54,6 +58,7 @@ export function MainLayout() {
 
   // Initialize task notifications (must always be called)
   useTaskNotifications()
+  useStickyMaintenance()
 
   // Initialize archive cleanup service
   useEffect(() => {
@@ -81,6 +86,20 @@ export function MainLayout() {
             { id: 'task-groups', label: 'Group Tasks', path: '/tasks/groups', icon: 'lucide:layers' },
             { id: 'task-kanban', label: 'Kanban Board', path: '/tasks/kanban', icon: 'lucide:columns-3' },
             { id: 'task-archive', label: 'Archive Tasks', path: '/tasks/archive', icon: 'lucide:archive' },
+          ],
+        },
+        {
+          id: 'sticky-notes',
+          label: 'Sticky Notes',
+          icon: '📌',
+          path: '/sticky-notes',
+          disabled: false,
+          children: [
+            { id: 'sticky-all', label: 'All Notes', path: '/sticky-notes', icon: 'lucide:sticky-note' },
+            { id: 'sticky-reminders', label: 'Reminders', path: '/sticky-notes/reminders', icon: 'lucide:bell' },
+            { id: 'sticky-favorites', label: 'Favorites', path: '/sticky-notes/favorites', icon: 'lucide:star' },
+            { id: 'sticky-archive', label: 'Archive', path: '/sticky-notes/archive', icon: 'lucide:archive' },
+            { id: 'sticky-trash', label: 'Trash', path: '/sticky-notes/trash', icon: 'lucide:trash' },
           ],
         },
         {
@@ -134,8 +153,9 @@ export function MainLayout() {
       .map((group) => ({
         ...group,
         modules: group.modules.filter((module) => {
-          const moduleIdMap: Record<string, 'taskManager' | 'notes' | 'knowledge' | 'sip' | 'loan' | 'financeGoals'> = {
+          const moduleIdMap: Record<string, 'taskManager' | 'stickyNotes' | 'notes' | 'knowledge' | 'sip' | 'loan' | 'financeGoals'> = {
             'task-manager': 'taskManager',
+            'sticky-notes': 'stickyNotes',
             'notes': 'notes',
             'knowledge': 'knowledge',
             'sip': 'sip',
@@ -226,8 +246,10 @@ export function MainLayout() {
           breakTimerTimeRemaining={timeRemaining}
           onAboutClick={openAboutModal}
           searchControl={
+            <>
+            {modules.some(module => module.id === 'sticky-notes' && !module.disabled) && <StickyQuickCaptureButton />}
             <GlobalSearchControl
-              modules={[taskSearchModule, notesSearchModule, financeSearchModule].filter(
+              modules={[taskSearchModule, stickySearchModule, notesSearchModule, financeSearchModule].filter(
                 searchModule => modules.some(module => module.id === searchModule.id && !module.disabled)
               )}
               defaultModuleId={activeModule}
@@ -236,6 +258,7 @@ export function MainLayout() {
                 navigate(item.path)
               }}
             />
+            </>
           }
         />
       </AppShell.Header>
@@ -261,6 +284,7 @@ export function MainLayout() {
         <Outlet />
       </AppShell.Main>
 
+      <StickyFloatingPanel />
       <AboutModal opened={aboutModalOpened} onClose={closeAboutModal} />
     </AppShell>
   )

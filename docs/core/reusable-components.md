@@ -20,7 +20,7 @@ Here's a list of some key reusable components found in `src/core/components` and
 
 ### 1. `AboutModal.tsx`
 
-*   **Description:** A modal dialog used to display information about the application, such as version number, legal notices, or credits.
+*   **Description:** A modal dialog used to display information about the application, such as version number, legal notices, or credits. The version shown here, in the header, and in Settings comes from `package.json`; the separate build stamp comes from `appConfig.json`.
 *   **Usage:** Typically triggered from a settings menu or help section.
 *   **Props:** Likely accepts props for controlling visibility and potentially content.
 

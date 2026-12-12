@@ -24,6 +24,8 @@ import { useGoals, useInvestor, usePortfolio, useSIP } from '../../modules/finan
 import { useQuery } from '@tanstack/react-query'
 import { noteRepository } from '../../modules/notes/data/repositories'
 import { useMemo } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { stickyDb } from '../../modules/sticky_notes/data/stickyDatabase'
 
 interface ChartBar {
   label: string
@@ -56,6 +58,11 @@ export function HomeScreen() {
   const { sips } = useSIP()
   const { portfolios } = usePortfolio()
   const { investors } = useInvestor()
+  const stickySummary = useLiveQuery(async () => {
+    const notes = await stickyDb.notes.toArray()
+    const active = notes.filter(note => !note.deletedAt && !note.archived)
+    return { count: active.length, reminders: active.filter(note => note.reminder).length }
+  }, [])
 
   const activeTasks = useMemo(
     () => tasks.filter((task) => !task.isDeleted && !task.isArchived),
@@ -148,6 +155,14 @@ export function HomeScreen() {
           color: 'grape',
           path: '/notes',
           chart: notesFolderChart.length > 0 ? notesFolderChart : [],
+        },
+        {
+          id: 'sticky-notes',
+          title: 'Sticky Notes',
+          description: `${stickySummary?.count ?? 0} quick notes • ${stickySummary?.reminders ?? 0} reminders`,
+          icon: 'lucide:sticky-note',
+          color: 'yellow',
+          path: '/sticky-notes',
         },
         {
           id: 'knowledge',

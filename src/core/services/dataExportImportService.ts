@@ -1,8 +1,9 @@
 import { taskManagerDb } from '../database/taskManagerDatabase'
 import { notesDb } from '../../modules/notes/data/datasources/notesDatabase'
 import { financeDb } from '../../modules/finance-goal/data/datasources/FinanceGoalDatabase'
+import { exportStickyData, importStickyData } from '../../modules/sticky_notes/data/stickyRepository'
 
-export type ExportModule = 'tasks' | 'notes' | 'financeGoals'
+export type ExportModule = 'tasks' | 'stickyNotes' | 'notes' | 'financeGoals'
 
 export interface ExportData {
   module: ExportModule
@@ -32,6 +33,8 @@ export async function exportModuleData(module: ExportModule): Promise<ExportData
   const exportedAt = new Date().toISOString()
   
   switch (module) {
+    case 'stickyNotes':
+      return { module, exportedAt, version: 1, data: await exportStickyData() }
     case 'tasks': {
       const tasks = await taskManagerDb.tasks.toArray()
       const activities = await taskManagerDb.taskActivities.toArray()
@@ -94,6 +97,11 @@ export async function importModuleData(file: File): Promise<{ success: boolean; 
     }
 
     switch (data.module) {
+      case 'stickyNotes': {
+        if (data.version !== 1) return { success: false, message: 'Unsupported Sticky Notes backup version.' }
+        const count = await importStickyData(data.data)
+        return { success: true, message: `Imported ${count} sticky notes. Existing notes were left unchanged.`, count }
+      }
       case 'tasks':
         return importTasks(data.data as TaskExportData)
       case 'notes':

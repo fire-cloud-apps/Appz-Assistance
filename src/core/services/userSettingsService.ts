@@ -44,6 +44,7 @@ export interface UserSettings {
   }
   modules: {
     taskManager: ModuleVisibility
+    stickyNotes: ModuleVisibility
     notes: ModuleVisibility
     knowledge: ModuleVisibility
     sip: ModuleVisibility
@@ -69,6 +70,7 @@ const defaultSettings: UserSettings = {
   },
   modules: {
     taskManager: { enabled: true },
+    stickyNotes: { enabled: true },
     notes: { enabled: true },
     knowledge: { enabled: false }, // Coming soon
     sip: { enabled: false }, // Coming soon
@@ -198,7 +200,7 @@ export function setCompletedArchiveDays(value: number): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
 }
 
-export type ModuleId = 'taskManager' | 'notes' | 'knowledge' | 'sip' | 'loan' | 'personalFinance' | 'financeGoals'
+export type ModuleId = 'taskManager' | 'stickyNotes' | 'notes' | 'knowledge' | 'sip' | 'loan' | 'personalFinance' | 'financeGoals'
 
 export function getModuleVisibility(moduleId: ModuleId): boolean {
   return getUserSettings().modules[moduleId].enabled

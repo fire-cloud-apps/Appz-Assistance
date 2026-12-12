@@ -17,6 +17,7 @@ import { NotesEditorScreen } from '../modules/notes/presentation/screens/NotesEd
 import { NotesSearchScreen } from '../modules/notes/presentation/screens/NotesSearchScreen'
 import { NotesFavoritesScreen, NotesPinnedScreen } from '../modules/notes/presentation/screens/NotesFavoritesScreen'
 import { NotesTrashScreen } from '../modules/notes/presentation/screens/NotesTrashScreen'
+import { StickyNotesScreen } from '../modules/sticky_notes/presentation/StickyNotesScreen'
 import { SettingsScreen } from '../core/services/SettingsScreen'
 import { ProfileScreen } from '../core/services/ProfileScreen'
 import { NotificationsScreen } from '../core/screens/NotificationsScreen'
@@ -94,6 +95,13 @@ export const router = createBrowserRouter([
         path: 'task/:id',
         element: <TaskDetailScreen />,
       },
+      { path: 'sticky-notes', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/reminders', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/favorites', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/archive', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/trash', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/label/:labelId', element: <StickyNotesScreen /> },
+      { path: 'sticky-notes/note/:id', element: <StickyNotesScreen /> },
       {
         path: 'settings',
         element: <SettingsScreen />,

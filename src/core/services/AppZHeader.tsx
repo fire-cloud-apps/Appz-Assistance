@@ -16,6 +16,7 @@ import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
+import { version as appVersion } from '../../../package.json'
 import logo from '../../img/appz-logo.png'
 import appConfig from '../config/appConfig.json'
 import { NotificationBell } from '../components/NotificationBell'
@@ -158,7 +159,7 @@ export function AppZHeader({
                   {appConfig.app.name}
                 </Text>
                 <Text c="dimmed" size="xs" visibleFrom="sm">
-                  {appConfig.app.tagline} v{appConfig.version.current}
+                  {appConfig.app.tagline} {appVersion}
                 </Text>
               </Stack>
             </Group>

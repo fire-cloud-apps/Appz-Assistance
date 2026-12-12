@@ -1,7 +1,7 @@
 {
   "name": "appz",
   "private": true,
-  "version": "2026.04.18-03",
+  "version": "v1.9.4",
   "type": "module",
   "scripts": {
     "dev": "vite",

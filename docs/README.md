@@ -67,7 +67,7 @@ The development server (`npm run dev`) and production preview (`npm run preview`
 
 ## 📊 Version
 
-**Documentation Version:** `2026.04.03-01` (Aligned with application version)
+**Documentation Version:** `2026.04.03-01`
 
 ---
 

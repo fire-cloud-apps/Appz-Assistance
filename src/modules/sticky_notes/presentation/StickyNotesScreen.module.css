@@ -1,0 +1,49 @@
+.card {
+  background-color: var(--mantine-color-body);
+  background-repeat: no-repeat;
+  background-position: right 16px bottom 16px;
+  background-size: 64px;
+  background-blend-mode: soft-light;
+}
+
+.card[data-color='red'] { background-color: light-dark(var(--mantine-color-red-0), var(--mantine-color-red-9)); }
+.card[data-color='orange'] { background-color: light-dark(var(--mantine-color-orange-0), var(--mantine-color-orange-9)); }
+.card[data-color='yellow'] { background-color: light-dark(var(--mantine-color-yellow-0), var(--mantine-color-yellow-9)); }
+.card[data-color='green'] { background-color: light-dark(var(--mantine-color-green-0), var(--mantine-color-green-9)); }
+.card[data-color='cyan'] { background-color: light-dark(var(--mantine-color-cyan-0), var(--mantine-color-cyan-9)); }
+.card[data-color='blue'] { background-color: light-dark(var(--mantine-color-blue-0), var(--mantine-color-blue-9)); }
+.card[data-color='violet'] { background-color: light-dark(var(--mantine-color-violet-0), var(--mantine-color-violet-9)); }
+.card[data-color='pink'] { background-color: light-dark(var(--mantine-color-pink-0), var(--mantine-color-pink-9)); }
+
+.preview {
+  height: auto;
+  min-height: 3rem;
+  padding: 0;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.preview span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+}
+
+.noteIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.drawingCanvas {
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  touch-action: none;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-body);
+}

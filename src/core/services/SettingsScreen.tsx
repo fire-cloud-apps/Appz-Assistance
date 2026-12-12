@@ -17,6 +17,7 @@ import {
 } from '@mantine/core'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { version as appVersion } from '../../../package.json'
 import appConfig from '../config/appConfig.json'
 import {
   getUserSettings,
@@ -53,6 +54,7 @@ interface ModuleToggle {
 
 const moduleToggles: ModuleToggle[] = [
   { id: 'taskManager', label: 'Task Manager', icon: '📋', category: 'Productivity' },
+  { id: 'stickyNotes', label: 'Sticky Notes', icon: '📌', category: 'Productivity' },
   { id: 'notes', label: 'Notes', icon: '📝', category: 'Productivity' },
   { id: 'knowledge', label: 'Knowledge Base', icon: '📚', category: 'Productivity' },
   { id: 'sip', label: 'SIP Calculator', icon: '🧮', category: 'Tools' },
@@ -73,6 +75,7 @@ export function SettingsScreen() {
   const [completedArchiveDays, setCompletedArchiveDaysState] = useState<number>(90)
   const [moduleVisibility, setModuleVisibilityState] = useState<Record<ModuleId, boolean>>({
     taskManager: true,
+    stickyNotes: true,
     notes: true,
     knowledge: false,
     sip: false,
@@ -100,6 +103,7 @@ export function SettingsScreen() {
     const moduleSettings = getAllModuleVisibility()
     setModuleVisibilityState({
       taskManager: moduleSettings.taskManager.enabled,
+      stickyNotes: moduleSettings.stickyNotes.enabled,
       notes: moduleSettings.notes.enabled,
       knowledge: moduleSettings.knowledge.enabled,
       sip: moduleSettings.sip.enabled,
@@ -194,6 +198,7 @@ export function SettingsScreen() {
     const moduleSettings = getAllModuleVisibility()
     setModuleVisibilityState({
       taskManager: moduleSettings.taskManager.enabled,
+      stickyNotes: moduleSettings.stickyNotes.enabled,
       notes: moduleSettings.notes.enabled,
       knowledge: moduleSettings.knowledge.enabled,
       sip: moduleSettings.sip.enabled,
@@ -613,6 +618,7 @@ export function SettingsScreen() {
                   placeholder="Choose a module"
                   data={[
                     { value: 'tasks', label: 'Task Manager' },
+                    { value: 'stickyNotes', label: 'Sticky Notes' },
                     { value: 'notes', label: 'Notes' },
                     { value: 'financeGoals', label: 'Finance Goals' },
                   ]}
@@ -651,6 +657,7 @@ export function SettingsScreen() {
                   placeholder="Choose a module"
                   data={[
                     { value: 'tasks', label: 'Task Manager' },
+                    { value: 'stickyNotes', label: 'Sticky Notes' },
                     { value: 'notes', label: 'Notes' },
                     { value: 'financeGoals', label: 'Finance Goals' },
                   ]}
@@ -722,7 +729,7 @@ export function SettingsScreen() {
 
             <Group justify="space-between">
               <Text size="sm">Version</Text>
-              <Text size="sm" c="dimmed">{appConfig.version.current}</Text>
+              <Text size="sm" c="dimmed">{appVersion}</Text>
             </Group>
 
             <Group justify="space-between">

@@ -1,4 +1,5 @@
 import { Modal, Image, Text, Stack, Anchor, List, ListItem, Divider, Group } from '@mantine/core';
+import { version as appVersion } from '../../../package.json';
 import logo from '../../img/appz-logo.png';
 import appConfig from '../config/appConfig.json';
 
@@ -27,7 +28,7 @@ export function AboutModal({ opened, onClose }: AboutModalProps) {
         <Stack style={{ flexGrow: 1 }}>
           <List spacing="xs" size="sm">
             <ListItem>
-              <Text span fw={500}>Version:</Text> {appConfig.version.current} (Build: {appConfig.version.buildDate})
+              <Text span fw={500}>Version:</Text> {appVersion} (Build: {appConfig.version.buildDate})
             </ListItem>
             <ListItem>
               <Text span fw={500}>Application Message:</Text> {appConfig.app.message}
