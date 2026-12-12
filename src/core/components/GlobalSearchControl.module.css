@@ -1,0 +1,59 @@
+.searchControl {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.searchControl:focus-within {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+}
+
+.moduleSelector {
+  flex: 0 0 165px;
+  min-width: 0;
+}
+
+.moduleInput,
+.searchInput {
+  border: 0;
+  background: transparent;
+}
+
+.moduleInput {
+  border-right: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md) 0 0 var(--mantine-radius-md);
+  font-weight: 500;
+}
+
+.searchInputRoot {
+  flex: 1;
+  min-width: 0;
+}
+
+.searchInput {
+  border-radius: 0 var(--mantine-radius-md) var(--mantine-radius-md) 0;
+}
+
+.moduleInput:focus-visible,
+.searchInput:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+@media (max-width: 47.99em) {
+  .modalInner {
+    padding-inline: var(--mantine-spacing-xs);
+  }
+
+  .moduleSelector {
+    flex-basis: 150px;
+  }
+
+  .searchDropdown {
+    min-width: min(260px, calc(100vw - 32px));
+  }
+}

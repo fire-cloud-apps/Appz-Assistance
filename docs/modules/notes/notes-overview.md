@@ -9,10 +9,11 @@ The primary purpose of the Notes module is to provide a simple yet powerful tool
 ## Features
 
 *   **Note Creation & Editing:** Create new notes with a rich text editor and edit existing ones.
-*   **Folder Organization:** Organize notes into custom folders.
+*   **Folder Organization:** Organize notes into custom folders. In the Notes side panel, folders appear alongside Dashboard. Expand a folder to reveal its notes and subfolders; select a folder to open it or a note to edit it. The list updates as folders and notes change.
 *   **Dashboard:** A central view to see recent notes, folders, and other relevant information.
 *   **Search:** Full-text search functionality to quickly find notes.
 *   **Favorites:** Mark important notes as favorites for easy access.
+*   **Pinned Notes:** Pin notes in the editor and open the Pinned Notes view beside Favorites in the side menu.
 *   **Trash:** Move deleted notes to a trash bin for potential recovery.
 *   **Rich Text Editor:** Supports various formatting options (bold, italics, lists, etc.).
 

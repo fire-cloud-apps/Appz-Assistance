@@ -45,6 +45,7 @@ export function FolderCard({
           <Menu.Target>
             <ActionIcon
               variant="subtle"
+              aria-label={`Actions for ${folder.name}`}
               onClick={(e) => e.stopPropagation()}
             >
               <Icon icon="tabler:dots-vertical" width={18} />

@@ -19,6 +19,11 @@ interface NoteData {
 }
 
 export function NotesEditorScreen() {
+  const { id } = useParams<{ id: string }>()
+  return <NotesEditorScreenContent key={id ?? 'new'} />
+}
+
+function NotesEditorScreenContent() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()

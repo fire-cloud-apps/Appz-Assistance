@@ -13,7 +13,7 @@ import {
   Collapse,
   Group,
 } from '@mantine/core'
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { StatusIcon } from '../components/StatusIcon'
 import classes from './ModuleMenu.module.css'
@@ -46,9 +46,10 @@ interface ModuleMenuProps {
   activeModule: string
   activePath: string
   onModuleClick: (id: string, path: string, disabled?: boolean) => void
+  childContent?: Record<string, ReactNode>
 }
 
-export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleClick }: ModuleMenuProps) {
+export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleClick, childContent }: ModuleMenuProps) {
   const navigate = useNavigate()
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
 
@@ -129,27 +130,29 @@ export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleCli
                       <Collapse in={isExpanded}>
                         <Stack gap={2} mt={4} pl={28}>
                           {module.children!.map((child) => (
-                            <UnstyledButton
-                              key={child.id}
-                              className={classes.moduleLink}
-                              data-active={activePath === child.path || undefined}
-                              data-disabled={child.disabled || undefined}
-                              onClick={() => onModuleClick(module.id, child.path, child.disabled)}
-                              w="100%"
-                              style={{ fontSize: '0.875rem' }}
-                            >
-                              <Group gap={6} wrap="nowrap">
-                                {child.icon && (
-                                  <StatusIcon icon={child.icon} size={14} />
+                            <Fragment key={child.id}>
+                              <UnstyledButton
+                                className={classes.moduleLink}
+                                data-active={activePath === child.path || undefined}
+                                data-disabled={child.disabled || undefined}
+                                onClick={() => onModuleClick(module.id, child.path, child.disabled)}
+                                w="100%"
+                                style={{ fontSize: '0.875rem' }}
+                              >
+                                <Group gap={6} wrap="nowrap">
+                                  {child.icon && (
+                                    <StatusIcon icon={child.icon} size={14} />
+                                  )}
+                                  <Text className={classes.moduleLabel} size="xs">
+                                    {child.label}
+                                  </Text>
+                                </Group>
+                                {child.disabled && (
+                                  <iconify-icon icon="lucide:lock" width="12" height="12" className={classes.lockIcon} />
                                 )}
-                                <Text className={classes.moduleLabel} size="xs">
-                                  {child.label}
-                                </Text>
-                              </Group>
-                              {child.disabled && (
-                                <iconify-icon icon="lucide:lock" width="12" height="12" className={classes.lockIcon} />
-                              )}
-                            </UnstyledButton>
+                              </UnstyledButton>
+                              {childContent?.[child.id]}
+                            </Fragment>
                           ))}
                         </Stack>
                       </Collapse>

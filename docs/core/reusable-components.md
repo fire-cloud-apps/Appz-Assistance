@@ -36,6 +36,25 @@ Here's a list of some key reusable components found in `src/core/components` and
 *   **Usage:** Can be used in lists, tables, or detail views to quickly convey the state of an item.
 *   **Props:** `status` (enum or string representing the status), `size`, `color`.
 
+### 4. `GlobalSearchControl.tsx`
+
+*   **Description:** A reusable module selector and full-text search box in the application header. On small screens, the search icon opens the control in a modal.
+*   **Search:** Case-insensitive words must all match the item's name or description. Exact and prefix name matches rank first; at most five results are shown. Local IndexedDB search works offline and is debounced, with loading, empty, and retry states.
+*   **Props:** `modules` (providers with `id`, `label`, optional Iconify `icon`, and async `getItems`), `onSelect` (receives the selected item), and optional `defaultModuleId`. A generic icon is used when a provider omits `icon`.
+*   **Item shape:** `{ id, title, description, type, path }`. Item IDs must be unique within each provider.
+*   **Providers:** Task Manager searches active tasks and subtasks; Notes searches active folders, subfolders, and note text; Finance Goals searches goals, investors, portfolios, and SIPs. Disabled modules are excluded.
+*   **Navigation:** Selection opens the item's detail/editor or the selected finance record's existing edit modal. Core code accepts providers rather than importing modules.
+
+```tsx
+<GlobalSearchControl
+  modules={searchModules}
+  defaultModuleId="notes"
+  onSelect={(item) => navigate(item.path)}
+/>
+```
+
+Matching tests run with `node --test tests/globalSearch.test.mjs` on a Node version supporting TypeScript type stripping.
+
 ### Common Reusable UI Patterns (often implemented with Mantine components)
 
 Beyond explicitly defined components, the application leverages Mantine's rich set of components to create consistent UI patterns:

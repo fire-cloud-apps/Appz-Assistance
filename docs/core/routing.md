@@ -56,6 +56,7 @@ Examples of module-based routes:
     *   `/notes/folder/:id`
     *   `/notes/editor/:id`
     *   `/notes/create`
+    *   `/notes/pinned`
 *   **Finance Goal Module (`src/modules/finance-goal`):**
     *   `/finance/dashboard`
     *   `/finance/portfolio`
@@ -71,6 +72,8 @@ Routes with parameters (e.g., `:id`) are used to display details or edit specifi
 *   `/tasks/edit/:id`: Edits a task with a specific ID.
 *   `/task/:id`: Displays details of a task with a specific ID.
 *   `/notes/folder/:id`: Displays notes within a specific folder.
+
+The Global Search Control navigates to `/task/:id`, `/notes/editor/:id`, or `/notes/folder/:id`. Finance record results use `?itemId=<id>` on the goals, investors, portfolio, or SIP page. The destination loads the selected record, opens its edit modal, and consumes the query parameter without adding a history entry.
 
 ### Redirects
 

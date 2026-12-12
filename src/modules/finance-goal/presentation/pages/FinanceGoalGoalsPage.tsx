@@ -2,10 +2,12 @@
  * Route: /finance/goals
  */
 import { Box, Group, Stack, Text, Title, Badge, Button, Alert, ActionIcon, Tooltip } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useGoalForecasts, useGoals, useInvestor, usePortfolio, useSIP } from '../hooks'
 import { GoalModal, GoalsList, ScenarioSettingsModal } from '../../components'
 import type { FinancialGoal } from '../../domain/entities'
+import { useGlobalSearchSelection } from '../hooks/useGlobalSearchSelection'
+import { loadSearchGoal } from '../../data/globalSearch'
 
 export function FinanceGoalGoalsPage() {
   const { goals, addGoal, updateGoal, removeGoal, error } = useGoals()
@@ -27,10 +29,12 @@ export function FinanceGoalGoalsPage() {
     setModalOpened(true)
   }
 
-  const handleEdit = (goal: FinancialGoal) => {
+  const handleEdit = useCallback((goal: FinancialGoal) => {
     setSelected(goal)
     setModalOpened(true)
-  }
+  }, [])
+
+  useGlobalSearchSelection(loadSearchGoal, handleEdit)
 
   const handleDelete = async (goal: FinancialGoal) => {
     if (!window.confirm(`Delete goal ${goal.name}?`)) return

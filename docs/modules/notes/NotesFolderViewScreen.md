@@ -5,6 +5,7 @@ This document describes the `NotesFolderViewScreen`, which allows users to view 
 ## 1. Features
 
 *   **Folder Details Display:** Shows the name and description of the currently viewed folder.
+*   **Edit Folder:** Rename the current folder using "Edit Folder", or edit a subfolder from its card menu.
 *   **Breadcrumb Navigation:** Provides a clear path of the folder hierarchy, allowing users to navigate back to parent folders or the main notes dashboard.
 *   **Subfolder Listing:** Displays all subfolders directly nested within the current folder.
 *   **Note Listing:** Displays all notes contained within the current folder.
@@ -78,7 +79,6 @@ The screen utilizes a combination of Mantine UI components for layout and displa
 ## 6. Enhancements / UX Improvements
 
 *   **Drag-and-Drop for Notes/Subfolders:** Allow users to reorder notes or move them between subfolders using drag-and-drop.
-*   **Folder Properties Editing:** Provide an option to edit the current folder's name or description directly from this screen.
 *   **Search within Folder:** Implement a search bar to filter notes and subfolders within the current view.
 *   **Bulk Actions:** Allow selecting multiple notes/subfolders for bulk deletion or movement.
 *   **Visual Indicators:** Use icons or badges to indicate note status (e.g., favorite, pinned).

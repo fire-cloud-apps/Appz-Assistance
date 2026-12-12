@@ -29,6 +29,7 @@ export function useDebouncedAutosave<T>({
   const onSaveRef = useRef(onSave)
   const dataRef = useRef(data)
   const lastSavedDataRef = useRef<string>('')
+  const hasChangesRef = useRef(false)
 
   useEffect(() => {
     onSaveRef.current = onSave
@@ -37,6 +38,10 @@ export function useDebouncedAutosave<T>({
   useEffect(() => {
     dataRef.current = data
   }, [data])
+
+  useEffect(() => {
+    hasChangesRef.current = hasChanges
+  }, [hasChanges])
 
   useEffect(() => {
     if (!enabled) return
@@ -78,7 +83,7 @@ export function useDebouncedAutosave<T>({
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }
-      if (hasChanges) {
+      if (hasChangesRef.current) {
         onSaveRef.current(dataRef.current).catch(console.error)
       }
     }

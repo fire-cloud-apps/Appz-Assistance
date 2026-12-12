@@ -25,10 +25,14 @@ export function NotesFolderViewScreen() {
   
   const {
     isCreateFolderModalOpen,
+    isEditFolderModalOpen,
+    editingFolderId,
     isCreateNoteModalOpen,
     isDeleteFolderModalOpen,
     openCreateFolderModal,
     closeCreateFolderModal,
+    openEditFolderModal,
+    closeEditFolderModal,
     openCreateNoteModal,
     closeCreateNoteModal,
     deleteFolderId,
@@ -131,6 +135,13 @@ export function NotesFolderViewScreen() {
           <Group>
             <Button
               variant="light"
+              leftSection={<Icon icon="tabler:edit" width={16} />}
+              onClick={() => openEditFolderModal(folder.id)}
+            >
+              Edit Folder
+            </Button>
+            <Button
+              variant="light"
               leftSection={<Icon icon="tabler:plus" width={16} />}
               onClick={() => openCreateNoteModal()}
             >
@@ -161,6 +172,7 @@ export function NotesFolderViewScreen() {
                   key={subFolder.id}
                   folder={subFolder}
                   onSelect={() => handleFolderSelect(subFolder.id)}
+                  onEdit={() => openEditFolderModal(subFolder.id)}
                   onDelete={() => openDeleteFolderModal(subFolder.id, subFolder.name)}
                 />
               ))}
@@ -200,6 +212,12 @@ export function NotesFolderViewScreen() {
         onClose={closeCreateFolderModal}
         parentId={id || null}
         level={(folder?.level || 0) + 1}
+      />
+
+      <CreateFolderModal
+        opened={isEditFolderModalOpen}
+        onClose={closeEditFolderModal}
+        folderId={editingFolderId}
       />
 
       <CreateNoteModal

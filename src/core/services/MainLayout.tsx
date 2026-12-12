@@ -21,6 +21,11 @@ import { useSyncSetting } from '../hooks/useSyncSetting'
 import { useBreakTimer } from '../../modules/break_timer/presentation/hooks/useBreakTimer'
 import { AboutModal } from '../components/AboutModal'
 import { getModuleVisibility } from './userSettingsService'
+import { NotesFolderNavigation } from '../../modules/notes/presentation/components/NotesFolderNavigation'
+import { GlobalSearchControl } from '../components/GlobalSearchControl'
+import { taskSearchModule } from '../../modules/task_manager/data/globalSearch'
+import { notesSearchModule } from '../../modules/notes/data/globalSearch'
+import { financeSearchModule } from '../../modules/finance-goal/data/globalSearch'
 
 const hasAuthCallbackParams = () => {
   if (typeof window === 'undefined') return false
@@ -87,6 +92,7 @@ export function MainLayout() {
           children: [
             { id: 'notes-dashboard', label: 'Dashboard', path: '/notes', icon: 'lucide:layout-dashboard' },
             { id: 'notes-favorites', label: 'Favorites', path: '/notes/favorites', icon: 'lucide:star' },
+            { id: 'notes-pinned', label: 'Pinned Notes', path: '/notes/pinned', icon: 'lucide:pin' },
             { id: 'notes-trash', label: 'Trash', path: '/notes/trash', icon: 'lucide:trash' },
           ],
         },
@@ -219,6 +225,18 @@ export function MainLayout() {
           isBreakTimerRunning={isTimerRunning}
           breakTimerTimeRemaining={timeRemaining}
           onAboutClick={openAboutModal}
+          searchControl={
+            <GlobalSearchControl
+              modules={[taskSearchModule, notesSearchModule, financeSearchModule].filter(
+                searchModule => modules.some(module => module.id === searchModule.id && !module.disabled)
+              )}
+              defaultModuleId={activeModule}
+              onSelect={item => {
+                closeMobile()
+                navigate(item.path)
+              }}
+            />
+          }
         />
       </AppShell.Header>
 
@@ -228,6 +246,14 @@ export function MainLayout() {
           activeModule={activeModule}
           activePath={activePath}
           onModuleClick={handleModuleClick}
+          childContent={{
+            'notes-dashboard': (
+              <NotesFolderNavigation
+                activePath={activePath}
+                onSelect={(path) => handleModuleClick('notes', path)}
+              />
+            ),
+          }}
         />
       </AppShell.Navbar>
 

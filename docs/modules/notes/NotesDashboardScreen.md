@@ -8,6 +8,7 @@ This document describes the `NotesDashboardScreen`, which serves as the main ent
 *   **Recent Notes:** Shows a curated list of the most recently accessed or modified notes (up to 5), enabling quick resumption of work.
 *   **Favorite Notes:** Presents a list of notes marked as favorites (up to 5), providing easy access to important information.
 *   **Create Folder:** Provides a button to open a modal for creating new note folders.
+*   **Edit Folder:** Rename a root folder or edit its description and color from the folder card's menu.
 *   **Create Note:** Allows creating new notes, either directly or associated with a specific folder via the folder card.
 *   **Edit Note:** Users can navigate to the note editor directly from the recent or favorite notes lists to modify existing notes.
 *   **Delete Note:** Provides an option to delete notes from the recent or favorite lists, with a confirmation step.

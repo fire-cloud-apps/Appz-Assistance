@@ -15,7 +15,7 @@ import {
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import logo from '../../img/appz-logo.png'
 import appConfig from '../config/appConfig.json'
 import { NotificationBell } from '../components/NotificationBell'
@@ -39,6 +39,7 @@ interface AppZHeaderProps {
   isBreakTimerRunning?: boolean
   breakTimerTimeRemaining?: number
   onAboutClick?: () => void
+  searchControl?: ReactNode
 }
 
 export function AppZHeader({
@@ -52,6 +53,7 @@ export function AppZHeader({
   isBreakTimerRunning = false,
   breakTimerTimeRemaining = 0,
   onAboutClick,
+  searchControl,
 }: AppZHeaderProps) {
   const navigate = useNavigate()
   const { logout, isAuthenticated, loginWithRedirect } = useAuth0()
@@ -142,11 +144,11 @@ export function AppZHeader({
   }
 
   return (
-    <Group h="100%" px="md" justify="space-between">
+    <Group h="100%" px="md" justify="space-between" wrap="nowrap">
       <Group gap="xs" h="100%">
         <Flex align="center" gap="xs">
           <UnstyledButton onClick={handleLogoClick} className={styles.logoButton}>
-            <Group gap="xs">
+            <Group gap="xs" wrap="nowrap">
               <Image src={logo} h={32} w={32} fit="contain" alt="AppZ Logo" className={styles.logoImage} />
               <Stack gap={0}>
                 <Text fw={700} size="xl" visibleFrom="sm">
@@ -164,7 +166,9 @@ export function AppZHeader({
         </Flex>
       </Group>
 
-      <Group gap="xs">
+      {searchControl}
+
+      <Group gap="xs" wrap="nowrap">
         <NotificationBell />
 
         {/* Break Timer - Appears when running, shows time on hover */}

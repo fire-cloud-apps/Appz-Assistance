@@ -49,6 +49,8 @@ For each module (e.g., `break_timer`, `finance-goal`, `notes`, `task_manager`), 
 
 To explore the documentation, simply browse the markdown files within the `core` and `modules` directories. Each file is self-contained and cross-references other relevant sections where appropriate.
 
+The development server (`npm run dev`) and production preview (`npm run preview`) use port `19084`. Only one can run on that port at a time.
+
 *   Start with the `core` section to understand the foundational aspects.
 *   Then, delve into specific `modules` to understand feature-level implementations.
 

@@ -12,6 +12,13 @@ export const folderKeys = {
   detail: (id: string) => [...folderKeys.details(), id] as const,
 }
 
+export function useAllFolders() {
+  return useQuery<Folder[]>({
+    queryKey: folderKeys.lists(),
+    queryFn: async () => (await folderRepository.getAllFolders()).filter(folder => !folder.isDeleted),
+  })
+}
+
 export function useRootFolders() {
   return useQuery<Folder[]>({
     queryKey: folderKeys.root(),
@@ -120,17 +127,19 @@ export function useNoteById(noteId: string) {
   })
 }
 
-export function useFavoriteNotes() {
+export function useFavoriteNotes(enabled = true) {
   return useQuery<Note[]>({
     queryKey: noteKeys.favorites(),
     queryFn: () => noteRepository.getFavoriteNotes(),
+    enabled,
   })
 }
 
-export function usePinnedNotes() {
+export function usePinnedNotes(enabled = true) {
   return useQuery<Note[]>({
     queryKey: noteKeys.pinned(),
     queryFn: () => noteRepository.getPinnedNotes(),
+    enabled,
   })
 }
 

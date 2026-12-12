@@ -22,10 +22,14 @@ export function NotesDashboardScreen() {
   
   const {
     isCreateFolderModalOpen,
+    isEditFolderModalOpen,
+    editingFolderId,
     isCreateNoteModalOpen,
     isDeleteFolderModalOpen,
     openCreateFolderModal,
     closeCreateFolderModal,
+    openEditFolderModal,
+    closeEditFolderModal,
     closeCreateNoteModal,
     deleteFolderId,
     deleteFolderName,
@@ -118,7 +122,7 @@ export function NotesDashboardScreen() {
                 <FolderCard
                   folder={folder}
                   onSelect={() => handleFolderSelect(folder.id)}
-                  onEdit={() => navigate(`/notes/folder/${folder.id}`)}
+                  onEdit={() => openEditFolderModal(folder.id)}
                   onDelete={() => openDeleteFolderModal(folder.id, folder.name)}
                   onAddNote={() => handleCreateNote(folder.id)}
                   onAddSubfolder={() => navigate(`/notes/folder/${folder.id}`)}
@@ -167,6 +171,12 @@ export function NotesDashboardScreen() {
         opened={isCreateFolderModalOpen}
         onClose={closeCreateFolderModal}
         level={1}
+      />
+
+      <CreateFolderModal
+        opened={isEditFolderModalOpen}
+        onClose={closeEditFolderModal}
+        folderId={editingFolderId}
       />
 
       <CreateNoteModal

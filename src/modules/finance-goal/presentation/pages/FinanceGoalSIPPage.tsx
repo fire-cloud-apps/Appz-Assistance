@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Box, Group, Stack, Text, Title, Badge, Button, Alert, Tabs, ActionIcon } from '@mantine/core'
 import { useMemo } from 'react'
 import { useInvestor, useSIP } from '../hooks'
@@ -6,6 +6,8 @@ import { SIPModal, SIPTable, SIPCard } from '../../components'
 import type { SIP, Portfolio } from '../../domain/entities'
 import { FinanceGoalDatasource } from '../../data/datasources/FinanceGoalDatasource'
 import { PortfolioRepository } from '../../data/repositories/PortfolioRepository'
+import { useGlobalSearchSelection } from '../hooks/useGlobalSearchSelection'
+import { loadSearchSIP } from '../../data/globalSearch'
 
 type ViewType = 'table' | 'card'
 
@@ -39,10 +41,12 @@ export function FinanceGoalSIPPage() {
     setModalOpened(true)
   }
 
-  const handleEdit = (sip: SIP) => {
+  const handleEdit = useCallback((sip: SIP) => {
     setSelected(sip)
     setModalOpened(true)
-  }
+  }, [])
+
+  useGlobalSearchSelection(loadSearchSIP, handleEdit)
 
   const handleDelete = async (sip: SIP) => {
     if (!window.confirm('Delete this SIP?')) return

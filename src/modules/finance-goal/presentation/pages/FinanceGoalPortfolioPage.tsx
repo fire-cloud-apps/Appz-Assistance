@@ -15,7 +15,7 @@ import {
   TextInput,
   Select,
 } from '@mantine/core'
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { usePortfolio, useInvestor } from '../hooks'
 import { PortfolioModal, PortfolioTable } from '../../components'
 import type { Portfolio } from '../../domain/entities'
@@ -27,6 +27,8 @@ import {
   importPortfolioExcelFile,
 } from '../../data/services/financeGoalImportExportService'
 import { StatusIcon } from '../../../../core/components/StatusIcon'
+import { useGlobalSearchSelection } from '../hooks/useGlobalSearchSelection'
+import { loadSearchPortfolio } from '../../data/globalSearch'
 
 export function FinanceGoalPortfolioPage() {
   const {
@@ -85,10 +87,12 @@ export function FinanceGoalPortfolioPage() {
     setModalOpened(true)
   }
 
-  const handleEdit = (portfolio: Portfolio) => {
+  const handleEdit = useCallback((portfolio: Portfolio) => {
     setSelected(portfolio)
     setModalOpened(true)
-  }
+  }, [])
+
+  useGlobalSearchSelection(loadSearchPortfolio, handleEdit)
 
   const handleDelete = async (portfolio: Portfolio) => {
     if (!window.confirm(`Delete portfolio ${portfolio.scheme}?`)) return

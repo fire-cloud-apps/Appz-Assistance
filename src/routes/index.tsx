@@ -15,7 +15,7 @@ import { NotesDashboardScreen } from '../modules/notes/presentation/screens/Note
 import { NotesFolderViewScreen } from '../modules/notes/presentation/screens/NotesFolderViewScreen'
 import { NotesEditorScreen } from '../modules/notes/presentation/screens/NotesEditorScreen'
 import { NotesSearchScreen } from '../modules/notes/presentation/screens/NotesSearchScreen'
-import { NotesFavoritesScreen } from '../modules/notes/presentation/screens/NotesFavoritesScreen'
+import { NotesFavoritesScreen, NotesPinnedScreen } from '../modules/notes/presentation/screens/NotesFavoritesScreen'
 import { NotesTrashScreen } from '../modules/notes/presentation/screens/NotesTrashScreen'
 import { SettingsScreen } from '../core/services/SettingsScreen'
 import { ProfileScreen } from '../core/services/ProfileScreen'
@@ -133,6 +133,10 @@ export const router = createBrowserRouter([
       {
         path: 'notes/favorites',
         element: <NotesFavoritesScreen />,
+      },
+      {
+        path: 'notes/pinned',
+        element: <NotesPinnedScreen />,
       },
       {
         path: 'notes/trash',

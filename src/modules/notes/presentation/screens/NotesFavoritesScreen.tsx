@@ -1,14 +1,24 @@
-import { Box, Stack, Loader, Center, Text } from '@mantine/core'
+import { Box, Stack, Loader, Center, Text, Button } from '@mantine/core'
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
-import { useFavoriteNotes, useDeleteNote } from '../hooks/useNoteQueries'
+import { useFavoriteNotes, usePinnedNotes, useDeleteNote } from '../hooks/useNoteQueries'
 import { NoteListItem } from '../components/NoteListItem'
 import { DeleteConfirmationModal } from '../components'
 import { useState } from 'react'
 
 export function NotesFavoritesScreen() {
+  return <NotesCollectionScreen collection="favorites" />
+}
+
+export function NotesPinnedScreen() {
+  return <NotesCollectionScreen collection="pinned" />
+}
+
+function NotesCollectionScreen({ collection }: { collection: 'favorites' | 'pinned' }) {
   const navigate = useNavigate()
-  const { data: favoriteNotes = [], isLoading } = useFavoriteNotes()
+  const favoriteQuery = useFavoriteNotes(collection === 'favorites')
+  const pinnedQuery = usePinnedNotes(collection === 'pinned')
+  const { data: notes = [], isLoading, isError, refetch } = collection === 'favorites' ? favoriteQuery : pinnedQuery
   const deleteNote = useDeleteNote()
 
   const [deleteNoteId, setDeleteNoteId] = useState<string | null>(null)
@@ -49,19 +59,30 @@ export function NotesFavoritesScreen() {
     )
   }
 
+  if (isError) {
+    return (
+      <Center h="100vh">
+        <Stack align="center">
+          <Text c="red" role="alert">Could not load {collection === 'favorites' ? 'favorite' : 'pinned'} notes.</Text>
+          <Button variant="light" onClick={() => void refetch()}>Retry</Button>
+        </Stack>
+      </Center>
+    )
+  }
+
   return (
     <Box style={{ position: 'relative', minHeight: '100%' }}>
       <Stack gap="md" pt="sm">
-        <Text size="xl" fw={700}>Favorites</Text>
+        <Text size="xl" fw={700}>{collection === 'favorites' ? 'Favorites' : 'Pinned Notes'}</Text>
         
-        {favoriteNotes.length === 0 ? (
+        {notes.length === 0 ? (
           <Box p="xl" style={{ textAlign: 'center', background: 'var(--mantine-color-gray-0)', borderRadius: 'var(--mantine-radius-md)' }}>
-            <Icon icon="tabler:star" width={48} style={{ opacity: 0.3, marginBottom: 8 }} />
-            <Text c="dimmed">No favorite notes yet</Text>
+            <Icon icon={collection === 'favorites' ? 'tabler:star' : 'tabler:pin'} width={48} style={{ opacity: 0.3, marginBottom: 8 }} />
+            <Text c="dimmed">No {collection === 'favorites' ? 'favorite' : 'pinned'} notes yet</Text>
           </Box>
         ) : (
           <Stack gap="sm">
-            {favoriteNotes.map(note => (
+            {notes.map(note => (
               <NoteListItem
                 key={note.id}
                 note={note}

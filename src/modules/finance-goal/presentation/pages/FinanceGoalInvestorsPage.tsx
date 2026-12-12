@@ -2,10 +2,12 @@
  * Route: /finance/investors
  */
 import { Box, Group, Stack, Text, Title, Badge, Button, Alert } from '@mantine/core'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useInvestor, usePortfolio } from '../hooks'
 import { InvestorModal, InvestorsTable } from '../../components'
 import type { Investor } from '../../domain/entities'
+import { useGlobalSearchSelection } from '../hooks/useGlobalSearchSelection'
+import { loadSearchInvestor } from '../../data/globalSearch'
 
 interface InvestorHolding extends Investor {
   totalValue: number
@@ -29,7 +31,7 @@ export function FinanceGoalInvestorsPage() {
     setModalOpened(true)
   }
 
-  const handleEdit = (investor: InvestorHolding) => {
+  const handleEdit = useCallback((investor: Investor) => {
     setSelected({ 
       id: investor.id, 
       name: investor.name, 
@@ -39,7 +41,9 @@ export function FinanceGoalInvestorsPage() {
       userId: investor.userId,
     })
     setModalOpened(true)
-  }
+  }, [])
+
+  useGlobalSearchSelection(loadSearchInvestor, handleEdit)
 
   const handleDelete = async (investor: InvestorHolding) => {
     if (!window.confirm(`Delete investor ${investor.name}?`)) return

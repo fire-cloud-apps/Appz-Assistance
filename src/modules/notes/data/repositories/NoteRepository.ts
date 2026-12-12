@@ -51,10 +51,13 @@ export class NoteRepository {
   }
 
   async getRecentNotes(limit: number = 10): Promise<Note[]> {
+    return (await this.getActiveNotes()).slice(0, limit)
+  }
+
+  async getActiveNotes(): Promise<Note[]> {
     const allNotes = await notesDb.notes.toArray()
     const activeNotes = allNotes.filter(n => !n.isDeleted)
-    const sorted = this.sortNotes(activeNotes)
-    return sorted.slice(0, limit)
+    return this.sortNotes(activeNotes)
   }
 
   async searchNotes(searchTerm: string): Promise<Note[]> {
