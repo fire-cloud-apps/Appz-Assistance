@@ -18,6 +18,19 @@ test('new sticky notes have independent IDs and searchable checklist content', (
   assert.equal(first.revision, 0)
 })
 
+test('new text and checklist notes have independent default pin icons', () => {
+  const text = newStickyNote()
+  const checklist = newStickyNote([{ id: 'item', text: 'Buy coffee', checked: false }])
+  for (const note of [text, checklist]) {
+    assert.equal(note.icon?.name, 'solar:pin-linear')
+    assert.match(note.icon.svg, /viewBox="0 0 24 24"/)
+    assert.match(note.icon.svg, /<path[^>]*stroke="currentColor"/)
+  }
+  assert.notEqual(text.icon, checklist.icon)
+  text.icon.name = 'lucide:book'
+  assert.equal(checklist.icon.name, 'solar:pin-linear')
+})
+
 test('monthly reminders retain the original day after a short month', () => {
   const january = new Date(2026, 0, 31, 9)
   const february = new Date(nextReminderDate(january.toISOString(), 'monthly', january, 31))

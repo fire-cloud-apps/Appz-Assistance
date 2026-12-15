@@ -37,3 +37,11 @@ The application adopts a feature-driven modular approach. Each major feature (e.
 *   **Module Isolation:** Modules are designed to be as independent as possible, minimizing direct dependencies between them. Communication between modules should ideally happen through shared core services or events.
 *   **Internal Structure:** Each module typically follows its own internal layered structure (presentation, domain, data) to maintain consistency and separation of concerns within the module itself.
 *   **Shared Core:** Common functionalities, utilities, and foundational services that are used across multiple modules are placed in the `src/core` directory. Modules can depend on `src/core`, but `src/core` should not depend on specific modules.
+
+## Progressive Web App
+
+The production build emits a web manifest, registration script, and Workbox service worker. It precaches the app shell and generated JavaScript, CSS, images, and icons, and serves the shell for application navigations. The service worker updates automatically. Vite's default browser baseline is used instead of an `esnext`-only build.
+
+Deploy the complete build at the origin root over HTTPS (or localhost for testing) and serve the manifest and service worker with appropriate content types. Open the app online at least once so the worker can install and precache assets. Android installation and iOS Add to Home Screen should be tested on physical devices; desktop browser checks do not certify them.
+
+Authentication, synchronization, remote icon retrieval, and other external services still require connectivity. In particular, some icons can be missing offline. The service worker does not provide background notification guarantees.

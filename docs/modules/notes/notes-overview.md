@@ -4,18 +4,21 @@ This document provides an overview of the Notes module, which is designed to all
 
 ## Purpose
 
+Folders and notes use the [selected storage backend](../../core/persistence.md): unchanged guest IndexedDB or private QuillDB after Key Login. Rich-text/Markdown source and existing metadata retain their types.
+
 The primary purpose of the Notes module is to provide a simple yet powerful tool for users to capture thoughts, ideas, and information. It supports rich text editing, organization into folders, and features like search, favorites, and trash for efficient note management.
 
 ## Features
 
-*   **Note Creation & Editing:** New notes and folder descriptions support Markdown with Edit/Preview modes. Existing rich-text notes retain their editor and formatting; an explicit, confirmed "Edit as Markdown" conversion is available. Plain-text notes open without conversion.
+*   **Note Creation & Editing:** New notes use a rich-text editor in both the creation dialog and full-page editor. Existing Markdown notes remain Markdown until explicitly converted; folder descriptions continue to use Markdown.
 *   **Folder Organization:** Organize notes into custom folders. In the Notes side panel, folders appear alongside Dashboard. Expand a folder to reveal its notes and subfolders; select a folder to open it or a note to edit it. The list updates as folders and notes change.
 *   **Dashboard:** A central view to see recent notes, folders, and other relevant information.
 *   **Search:** Full-text search functionality to quickly find notes.
 *   **Favorites:** Mark important notes as favorites for easy access.
 *   **Pinned Notes:** Pin notes in the editor and open the Pinned Notes view beside Favorites in the side menu.
 *   **Trash:** Move deleted notes to a trash bin for potential recovery.
-*   **Rich Text Editor:** Supports various formatting options (bold, italics, lists, etc.).
+*   **Rich Text Editor:** A sticky, responsive toolbar supports formatting, headings, lists, links, alignment, undo/redo, text colors and tables. Tables support adding/removing rows and columns, headers, merging/splitting cells and resizing columns.
+*   **Mermaid Diagrams:** Rich-text notes support editable Mermaid source and themed diagram previews. Paste a Mermaid block or use the editor toolbar; the copy control includes the source. See [Notes Editor Screen](./NotesEditorScreen.md) for limitations.
 
 ## Architecture
 

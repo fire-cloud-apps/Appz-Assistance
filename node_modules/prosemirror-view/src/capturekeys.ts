@@ -1,8 +1,8 @@
 import {Selection, NodeSelection, TextSelection, AllSelection, EditorState} from "prosemirror-state"
 import {EditorView} from "./index"
 import * as browser from "./browser"
-import {domIndex, selectionCollapsed, hasBlockDesc} from "./dom"
-import {selectionToDOM} from "./selection"
+import {domIndex, selectionCollapsed, isElt, isText, nodeSize,
+        textNodeBefore, textNodeAfter} from "./dom"
 
 function moveSelectionBlock(state: EditorState, dir: number) {
   let {$anchor, $head} = state.selection
@@ -30,20 +30,20 @@ function selectHorizontally(view: EditorView, dir: number, mods: string) {
       let next = moveSelectionBlock(view.state, dir)
       if (next && (next instanceof NodeSelection)) return apply(view, next)
       return false
-    } else if (!(browser.mac && mods.indexOf("m") > -1)) {
+    } else if (!browser.mac || mods.indexOf("m") < 0) {
       let $head = sel.$head, node = $head.textOffset ? null : dir < 0 ? $head.nodeBefore : $head.nodeAfter, desc
       if (!node || node.isText) return false
       let nodePos = dir < 0 ? $head.pos - node.nodeSize : $head.pos
       if (!(node.isAtom || (desc = view.docView.descAt(nodePos)) && !desc.contentDOM)) return false
       if (NodeSelection.isSelectable(node)) {
         return apply(view, new NodeSelection(dir < 0 ? view.state.doc.resolve($head.pos - node.nodeSize) : $head))
-      } else if (browser.webkit) {
-        // Chrome and Safari will introduce extra pointless cursor
-        // positions around inline uneditable nodes, so we have to
-        // take over and move the cursor past them (#937)
-        return apply(view, new TextSelection(view.state.doc.resolve(dir < 0 ? nodePos : nodePos + node.nodeSize)))
       } else {
-        return false
+        // Chrome and Safari will introduce extra pointless cursor
+        // positions around inline uneditable nodes (#937), and
+        // Firefox will sometimes just plain refuse to move across
+        // them (#1592), so in this situation we move the cursor
+        // ourselves.
+        return apply(view, new TextSelection(view.state.doc.resolve(dir < 0 ? nodePos : nodePos + node.nodeSize)))
       }
     }
   } else if (sel instanceof NodeSelection && sel.node.isInline) {
@@ -55,13 +55,10 @@ function selectHorizontally(view: EditorView, dir: number, mods: string) {
   }
 }
 
-function nodeLen(node: Node) {
-  return node.nodeType == 3 ? node.nodeValue!.length : node.childNodes.length
-}
-
 function isIgnorable(dom: Node, dir: number) {
   let desc = dom.pmViewDesc
-  return desc && desc.size == 0 && (dir < 0 || dom.nextSibling || dom.nodeName != "BR")
+  return desc ? desc.size == 0 && (dir < 0 || dom.nextSibling || dom.nodeName != "BR")
+    : isElt(dom) && dom.contentEditable == "false"
 }
 
 function skipIgnoredNodes(view: EditorView, dir: number) {
@@ -71,27 +68,26 @@ function skipIgnoredNodes(view: EditorView, dir: number) {
 // Make sure the cursor isn't directly after one or more ignored
 // nodes, which will confuse the browser's cursor motion logic.
 function skipIgnoredNodesBefore(view: EditorView) {
-  let sel = view.domSelectionRange()
+  let sel = view.domSel.readRange()
   let node = sel.focusNode!, offset = sel.focusOffset
   if (!node) return
   let moveNode, moveOffset: number | undefined, force = false
   // Gecko will do odd things when the selection is directly in front
   // of a non-editable node, so in that case, move it into the next
   // node if possible. Issue prosemirror/prosemirror#832.
-  if (browser.gecko && node.nodeType == 1 && offset < nodeLen(node) && isIgnorable(node.childNodes[offset], -1)) force = true
+  if (browser.gecko && isElt(node) && offset < nodeSize(node) && isIgnorable(node.childNodes[offset], -1)) force = true
   for (;;) {
     if (offset > 0) {
-      if (node.nodeType != 1) {
-        break
+      if (!isElt(node)) break
+      let before = node.childNodes[offset - 1]
+      if (isIgnorable(before, -1)) {
+        moveNode = node
+        moveOffset = --offset
+      } else if (isText(before)) {
+        node = before
+        offset = node.nodeValue!.length
       } else {
-        let before = node.childNodes[offset - 1]
-        if (isIgnorable(before, -1)) {
-          moveNode = node
-          moveOffset = --offset
-        } else if (before.nodeType == 3) {
-          node = before
-          offset = node.nodeValue!.length
-        } else break
+        break
       }
     } else if (isBlockNode(node)) {
       break
@@ -108,7 +104,7 @@ function skipIgnoredNodesBefore(view: EditorView) {
         offset = 0
       } else {
         node = prev
-        offset = nodeLen(node)
+        offset = nodeSize(node)
       }
     }
   }
@@ -119,20 +115,21 @@ function skipIgnoredNodesBefore(view: EditorView) {
 // Make sure the cursor isn't directly before one or more ignored
 // nodes.
 function skipIgnoredNodesAfter(view: EditorView) {
-  let sel = view.domSelectionRange()
+  let sel = view.domSel.readRange()
   let node = sel.focusNode!, offset = sel.focusOffset
   if (!node) return
-  let len = nodeLen(node)
+  let len = nodeSize(node)
   let moveNode, moveOffset: number | undefined
   for (;;) {
     if (offset < len) {
-      if (node.nodeType != 1) break
+      if (!isElt(node)) break
       let after = node.childNodes[offset]
       if (isIgnorable(after, 1)) {
         moveNode = node
         moveOffset = ++offset
+      } else {
+        break
       }
-      else break
     } else if (isBlockNode(node)) {
       break
     } else {
@@ -149,7 +146,7 @@ function skipIgnoredNodesAfter(view: EditorView) {
       } else {
         node = next
         offset = 0
-        len = nodeLen(node)
+        len = nodeSize(node)
       }
     }
   }
@@ -157,40 +154,15 @@ function skipIgnoredNodesAfter(view: EditorView) {
 }
 
 function isBlockNode(dom: Node) {
-  let desc = dom.pmViewDesc
-  return desc && desc.node && desc.node.isBlock
-}
-
-function textNodeAfter(node: Node | null, offset: number): Text | undefined {
-  while (node && offset == node.childNodes.length && !hasBlockDesc(node)) {
-    offset = domIndex(node) + 1
-    node = node.parentNode
+  for (let scan: Node | null = dom; scan; scan = scan.parentNode) {
+    let desc = scan.pmViewDesc
+    if (desc) return desc.node ? desc.node.isBlock : false
   }
-  while (node && offset < node.childNodes.length) {
-    let next = node.childNodes[offset]
-    if (next.nodeType == 3) return next as Text
-    if (next.nodeType == 1 && (next as HTMLElement).contentEditable == "false") break
-    node = next
-    offset = 0
-  }
-}
-
-function textNodeBefore(node: Node | null, offset: number): Text | undefined {
-  while (node && !offset && !hasBlockDesc(node)) {
-    offset = domIndex(node)
-    node = node.parentNode
-  }
-  while (node && offset) {
-    let next = node.childNodes[offset - 1]
-    if (next.nodeType == 3) return next as Text
-    if (next.nodeType == 1 && (next as HTMLElement).contentEditable == "false") break
-    node = next
-    offset = node.childNodes.length
-  }
+  return false
 }
 
 function setSelFocus(view: EditorView, node: Node, offset: number) {
-  if (node.nodeType != 3) {
+  if (!isText(node)) {
     let before, after
     if (after = textNodeAfter(node, offset)) {
       node = after
@@ -201,22 +173,19 @@ function setSelFocus(view: EditorView, node: Node, offset: number) {
     }
   }
 
-  let sel = view.domSelection()
+  let sel = view.domSelection(), range = view.domSel.readRange()
   if (!sel) return
-  if (selectionCollapsed(sel)) {
-    let range = document.createRange()
-    range.setEnd(node, offset)
-    range.setStart(node, offset)
-    sel.removeAllRanges()
-    sel.addRange(range)
+  if (selectionCollapsed(range)) {
+    sel.collapse(node, offset)
   } else if (sel.extend) {
+    sel.collapse(range.anchorNode, range.anchorOffset)
     sel.extend(node, offset)
   }
-  view.domObserver.setCurSelection()
+  view.domSel.ignore()
   let {state} = view
   // If no state update ends up happening, reset the selection.
   setTimeout(() => {
-    if (view.state == state) selectionToDOM(view)
+    if (view.state == state) view.domSel.sync()
   }, 50)
 }
 
@@ -237,7 +206,12 @@ function findDirection(view: EditorView, pos: number): "rtl" | "ltr" {
         return after.left > coords.left ? "ltr" : "rtl"
     }
   }
-  let computed = getComputedStyle(view.dom).direction
+  let block: Element = view.dom
+  for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).isBlock) {
+    block = view.nodeDOM($pos.before(d)) as Element || block
+    break
+  }
+  let computed = getComputedStyle(block).direction
   return computed == "rtl" ? "rtl" : "ltr"
 }
 
@@ -281,9 +255,7 @@ function stopNativeHorizontalDelete(view: EditorView, dir: number) {
 }
 
 function switchEditable(view: EditorView, node: HTMLElement, state: string) {
-  view.domObserver.stop()
-  node.contentEditable = state
-  view.domObserver.start()
+  view.domObserver.stopped(() => node.contentEditable = state)
 }
 
 // Issue #867 / #1090 / https://bugs.chromium.org/p/chromium/issues/detail?id=903821
@@ -293,10 +265,10 @@ function switchEditable(view: EditorView, node: HTMLElement, state: string) {
 // after it
 function safariDownArrowBug(view: EditorView) {
   if (!browser.safari || view.state.selection.$head.parentOffset > 0) return false
-  let {focusNode, focusOffset} = view.domSelectionRange()
-  if (focusNode && focusNode.nodeType == 1 && focusOffset == 0 &&
-      focusNode.firstChild && (focusNode.firstChild as HTMLElement).contentEditable == "false") {
-    let child = focusNode.firstChild as HTMLElement
+  let {focusNode, focusOffset} = view.domSel.readRange()
+  if (focusNode && isElt(focusNode) && focusOffset == 0 &&
+      focusNode.firstChild && isElt(focusNode.firstChild) && focusNode.firstChild.contentEditable == "false") {
+    let child = focusNode.firstChild
     switchEditable(view, child, "true")
     setTimeout(() => switchEditable(view, child, "false"), 20)
   }

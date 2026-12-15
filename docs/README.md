@@ -24,6 +24,7 @@ This section covers the foundational and cross-cutting concerns of the entire fr
 *   **[`state-management.md`](./core/state-management.md)**: Outlines strategies for managing application state, covering global (Zustand) and server (React Query) state.
 *   **[`routing.md`](./core/routing.md)**: Describes the application's routing structure, module-based navigation, and lazy loading approach using React Router DOM.
 *   **[`api-layer.md`](./core/api-layer.md)**: Details the strategy for interacting with external APIs and local data persistence (IndexedDB via Dexie.js).
+*   **[`persistence.md`](./core/persistence.md)**: Configurable private QuillDB storage, Key Login, guest copying, operator prerequisites, and [validation](./core/persistence-validation.md).
 *   **[`ui-guidelines.md`](./core/ui-guidelines.md)**: Sets forth UI/UX principles, design consistency rules, and accessibility considerations, primarily leveraging Mantine.
 *   **[`reusable-components.md`](./core/reusable-components.md)**: Catalogs shared UI components available across the application, promoting consistency and reusability.
 *   **[`utilities.md`](./core/utilities.md)**: Documents common helper functions and utility modules for tasks like date manipulation, ID generation, and data formatting.

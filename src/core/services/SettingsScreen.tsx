@@ -16,6 +16,10 @@ import {
   Select,
 } from '@mantine/core'
 import { useState, useEffect, useRef } from 'react'
+import { PersistenceSettings } from '../persistence/PersistenceControls'
+import { useStorageState } from '../persistence/runtime'
+import { notifications } from '@mantine/notifications'
+import { saveColorScheme } from '../persistence/preferences'
 import { useNavigate } from 'react-router-dom'
 import { version as appVersion } from '../../../package.json'
 import appConfig from '../config/appConfig.json'
@@ -91,6 +95,8 @@ export function SettingsScreen() {
   const [importLoading, setImportLoading] = useState(false)
   const [importAlert, setImportAlert] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const settingsQueue = useRef<Promise<void>>(Promise.resolve())
+  const storageStatus = useStorageState(state => state.status)
 
   useEffect(() => {
     const settings = getUserSettings()
@@ -114,12 +120,17 @@ export function SettingsScreen() {
     setPrimaryColorState(settings.appearance.primaryColor)
   }, [])
 
+  const savePreference = (operation: () => Promise<void>, apply: () => void) => {
+    settingsQueue.current = settingsQueue.current.then(operation).then(apply).catch(reason => {
+      notifications.show({ color: 'red', title: 'Settings were not saved', message: reason instanceof Error ? reason.message : 'Storage failed.' })
+    })
+  }
+
   const handleItemsPerPageChange = (value: number | string) => {
     const numValue = typeof value === 'string' ? parseInt(value, 10) : value
     if (isNaN(numValue) || numValue < 1 || numValue > 50) return
     
-    setItemsPerPage(numValue)
-    setTaskManagerItemsPerPage(numValue)
+    savePreference(() => setTaskManagerItemsPerPage(numValue), () => setItemsPerPage(numValue))
   }
 
   const handleEnableNotificationsChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,13 +138,11 @@ export function SettingsScreen() {
     if (checked) {
       const granted = await requestNotificationPermission()
       if (granted) {
-        setEnableNotifications(true)
-        setEnableDueDateNotifications(true)
+        savePreference(() => setEnableDueDateNotifications(true), () => setEnableNotifications(true))
         setNotificationPermission(true)
       }
     } else {
-      setEnableNotifications(false)
-      setEnableDueDateNotifications(false)
+      savePreference(() => setEnableDueDateNotifications(false), () => setEnableNotifications(false))
     }
   }
 
@@ -141,37 +150,36 @@ export function SettingsScreen() {
     const numValue = typeof value === 'string' ? parseInt(value, 10) : value
     if (isNaN(numValue) || numValue < 1 || numValue > 60) return
     
-    setCheckInterval(numValue)
-    setNotificationCheckInterval(numValue)
+    savePreference(() => setNotificationCheckInterval(numValue), () => setCheckInterval(numValue))
   }
 
   const handleArchiveRetentionDaysChange = (value: number | string) => {
     const numValue = typeof value === 'string' ? parseInt(value, 10) : value
     if (isNaN(numValue) || numValue < 1 || numValue > 365) return
     
-    setArchiveRetentionDaysState(numValue)
-    setArchiveRetentionDays(numValue)
+    savePreference(() => setArchiveRetentionDays(numValue), () => setArchiveRetentionDaysState(numValue))
   }
 
   const handleCompletedArchiveDaysChange = (value: number | string) => {
     const numValue = typeof value === 'string' ? parseInt(value, 10) : value
     if (isNaN(numValue) || numValue < 1 || numValue > 365) return
 
-    setCompletedArchiveDaysState(numValue)
-    setCompletedArchiveDays(numValue)
+    savePreference(() => setCompletedArchiveDays(numValue), () => setCompletedArchiveDaysState(numValue))
   }
 
   const handleModuleVisibilityChange = (moduleId: ModuleId, enabled: boolean) => {
-    setModuleVisibilityState((prev) => ({ ...prev, [moduleId]: enabled }))
-    setModuleVisibility(moduleId, enabled)
+    savePreference(() => setModuleVisibility(moduleId, enabled), () => setModuleVisibilityState((prev) => ({ ...prev, [moduleId]: enabled })))
   }
 
   const handlePrimaryColorChange = (color: PrimaryColor) => {
-    setPrimaryColorState(color)
-    setPrimaryColor(color)
+    savePreference(() => setPrimaryColor(color), () => setPrimaryColorState(color))
   }
 
   const handleClearData = () => {
+    if (storageStatus !== 'guest') {
+      alert('Key Logout before clearing guest data. Remote data is not deleted by this control.')
+      return
+    }
     if (!confirm('Are you sure you want to clear all local data? This cannot be undone.')) {
       return
     }
@@ -185,10 +193,14 @@ export function SettingsScreen() {
     }, 1000)
   }
 
-  const handleResetDefaults = () => {
+  const handleResetDefaults = async () => {
     if (!confirm('Reset all settings to defaults?')) return
 
-    resetUserSettings()
+    try { await resetUserSettings() }
+    catch (reason) {
+      notifications.show({ color: 'red', title: 'Reset failed', message: reason instanceof Error ? reason.message : 'Storage failed.' })
+      return
+    }
     const settings = getUserSettings()
     setItemsPerPage(settings.taskManager.defaultItemsPerPage)
     setEnableNotifications(settings.taskManager.enableDueDateNotifications)
@@ -268,6 +280,7 @@ export function SettingsScreen() {
       <Title order={2} mb="lg">Settings</Title>
 
       <Stack gap="md">
+        <PersistenceSettings />
         {/* Appearance Settings */}
         <Card shadow="sm" p="lg" withBorder>
           <Stack gap="md">
@@ -287,14 +300,14 @@ export function SettingsScreen() {
               </Box>
               <Button
                 variant={colorScheme === 'dark' ? 'filled' : 'outline'}
-                onClick={() => setColorScheme('dark')}
+                onClick={() => savePreference(() => saveColorScheme('dark'), () => setColorScheme('dark'))}
                 size="compact-sm"
               >
                 Dark
               </Button>
               <Button
                 variant={colorScheme === 'light' ? 'filled' : 'outline'}
-                onClick={() => setColorScheme('light')}
+                onClick={() => savePreference(() => saveColorScheme('light'), () => setColorScheme('light'))}
                 size="compact-sm"
               >
                 Light
@@ -577,7 +590,7 @@ export function SettingsScreen() {
               color="blue"
               variant="light"
             >
-              All your data is stored locally in your browser using IndexedDB.
+              {storageStatus === 'remote' ? 'Your active workspace data is stored in QuillDB. Guest data remains separately in this browser.' : 'Your guest data is stored locally in your browser using IndexedDB.'}
               Clearing data will remove all tasks and activities permanently.
             </Alert>
 
@@ -739,7 +752,7 @@ export function SettingsScreen() {
 
             <Group justify="space-between">
               <Text size="sm">Storage</Text>
-              <Text size="sm" c="dimmed">IndexedDB (Local)</Text>
+              <Text size="sm" c="dimmed">{storageStatus === 'remote' ? 'QuillDB (Private workspace)' : 'IndexedDB (Local)'}</Text>
             </Group>
           </Stack>
         </Card>

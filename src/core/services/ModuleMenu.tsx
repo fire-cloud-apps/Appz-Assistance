@@ -14,7 +14,6 @@ import {
   Group,
 } from '@mantine/core'
 import { Fragment, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { StatusIcon } from '../components/StatusIcon'
 import classes from './ModuleMenu.module.css'
 
@@ -50,7 +49,6 @@ interface ModuleMenuProps {
 }
 
 export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleClick, childContent }: ModuleMenuProps) {
-  const navigate = useNavigate()
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
 
   const toggleExpanded = (id: string) => {
@@ -61,12 +59,12 @@ export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleCli
   }
 
   return (
-    <ScrollArea h="calc(100vh - 80px)" type="scroll">
+    <ScrollArea h="100%" type="scroll">
       <Stack gap="xs">
         <UnstyledButton
           className={classes.moduleLink}
           data-active={activePath === '/home' || undefined}
-          onClick={() => navigate('/home')}
+          onClick={() => onModuleClick('dashboard', '/home')}
           w="100%"
         >
           <Box component="span" style={{ fontSize: '1.25rem' }}>
@@ -174,7 +172,7 @@ export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleCli
 
         <UnstyledButton
           className={classes.moduleLink}
-          onClick={() => navigate('/profile')}
+          onClick={() => onModuleClick('profile', '/profile')}
           w="100%"
         >
           <Box component="span" style={{ fontSize: '1.25rem' }}>
@@ -187,7 +185,7 @@ export function ModuleMenu({ moduleGroups, activeModule, activePath, onModuleCli
 
         <UnstyledButton
           className={classes.moduleLink}
-          onClick={() => navigate('/settings')}
+          onClick={() => onModuleClick('settings', '/settings')}
           w="100%"
         >
           <Box component="span" style={{ fontSize: '1.25rem' }}>

@@ -364,6 +364,7 @@ export function TaskAllTasksScreen() {
                   </Badge>
                 </Group>
 
+                <Box role="region" aria-label="Task calendar, scroll horizontally for more dates" tabIndex={0} style={{ overflowX: 'auto' }}>
                 <MiniCalendar
                   value={selectedCalendarDate}
                   onChange={setSelectedCalendarDate}
@@ -406,6 +407,7 @@ export function TaskAllTasksScreen() {
                     return {}
                   }}
                 />
+                </Box>
                 <Group gap="xs" wrap="wrap" mt={4}>
                   <Group gap={4}><Box w={10} h={10} style={{ borderRadius: 3, background: 'var(--mantine-color-red-light)', border: '1px solid var(--mantine-color-red-6)' }} /><Text size="xs" c="dimmed">Overdue</Text></Group>
                   <Group gap={4}><Box w={10} h={10} style={{ borderRadius: 3, background: 'var(--mantine-color-green-light)', border: '1px solid var(--mantine-color-green-6)' }} /><Text size="xs" c="dimmed">Completed</Text></Group>

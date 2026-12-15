@@ -9,16 +9,16 @@ import { useParentTasks, useUpdateTask } from '../hooks/useTaskQueries'
 import { useTaskStore } from '../hooks/useTaskStore'
 import { useNavigate } from 'react-router-dom'
 import { Task } from '../../data/models'
-import { useMemo, useState, useRef } from 'react'
+import { useMemo, useState } from 'react'
 import {
   DndContext,
   DragEndEvent,
   DragStartEvent,
-  DragMoveEvent,
   DragOverlay,
   defaultDropAnimation,
   PointerSensor,
   TouchSensor,
+  KeyboardSensor,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
@@ -42,8 +42,6 @@ export function TaskKanbanBoardScreen() {
   const { data: tasks = [], isLoading } = useParentTasks()
   const updateTask = useUpdateTask()
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null)
-  const scrollViewportRef = useRef<HTMLDivElement | null>(null)
-  const dragMoveRafRef = useRef<number | null>(null)
 
   const tasksById = useMemo(() => {
     const map = new Map<string, Task>()
@@ -55,7 +53,8 @@ export function TaskKanbanBoardScreen() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } })
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor)
   )
 
   const handleTaskSelect = (taskId: string) => {
@@ -66,33 +65,6 @@ export function TaskKanbanBoardScreen() {
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveTaskId(event.active.id as string)
-  }
-
-  const handleDragMove = (event: DragMoveEvent) => {
-    if (!scrollViewportRef.current) return
-    const viewport = scrollViewportRef.current
-    const rect = viewport.getBoundingClientRect()
-    const pointerX = getClientX(event.activatorEvent)
-    if (!pointerX) return
-
-    const edgeThreshold = 60
-    const maxSpeed = 18
-    let delta = 0
-    if (pointerX < rect.left + edgeThreshold) {
-      const strength = Math.max(0, (rect.left + edgeThreshold - pointerX) / edgeThreshold)
-      delta = -Math.ceil(strength * maxSpeed)
-    } else if (pointerX > rect.right - edgeThreshold) {
-      const strength = Math.max(0, (pointerX - (rect.right - edgeThreshold)) / edgeThreshold)
-      delta = Math.ceil(strength * maxSpeed)
-    }
-
-    if (delta === 0) return
-    if (dragMoveRafRef.current) {
-      cancelAnimationFrame(dragMoveRafRef.current)
-    }
-    dragMoveRafRef.current = requestAnimationFrame(() => {
-      viewport.scrollLeft += delta
-    })
   }
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -127,8 +99,8 @@ export function TaskKanbanBoardScreen() {
         {tasks.length === 0 ? (
           <TaskEmptyState onCreate={() => navigate('/tasks/create')} />
         ) : (
-          <DndContext sensors={sensors} onDragStart={handleDragStart} onDragMove={handleDragMove} onDragEnd={handleDragEnd}>
-            <ScrollArea type="always" offsetScrollbars viewportRef={scrollViewportRef}>
+          <DndContext sensors={sensors} onDragStart={handleDragStart} onDragCancel={() => setActiveTaskId(null)} onDragEnd={handleDragEnd}>
+            <ScrollArea type="always" offsetScrollbars>
               <Group align="flex-start" gap="md" wrap="nowrap">
                 {STATUS_COLUMNS.map((column) => {
                   const columnTasks = tasks.filter((task: Task) => task.status === column.key)
@@ -153,18 +125,6 @@ export function TaskKanbanBoardScreen() {
       </Stack>
     </Box>
   )
-}
-
-function getClientX(event: Event | MouseEvent | TouchEvent | PointerEvent | undefined) {
-  if (!event) return null
-  if ('touches' in event) {
-    const touch = event.touches[0] ?? event.changedTouches[0]
-    return touch?.clientX ?? null
-  }
-  if ('clientX' in event) {
-    return event.clientX
-  }
-  return null
 }
 
 function KanbanColumn({
@@ -298,6 +258,8 @@ function KanbanTaskCard({
               border: 'none',
               background: 'transparent',
               padding: 4,
+              minWidth: 44,
+              minHeight: 44,
               cursor: 'grab',
               color: 'var(--mantine-color-dimmed)',
               touchAction: 'none',

@@ -1,9 +1,10 @@
 /**
  * User Settings Service
- * Manages user preferences stored in localStorage
+ * Keeps guest preferences local and key-authenticated preferences in QuillDB.
  */
 
-const SETTINGS_KEY = 'appz_user_settings'
+import { readSettings, writeSettings } from '../persistence/preferences'
+import { useStorageState } from '../persistence/runtime'
 
 export type PrimaryColor = 
   | 'dark' | 'gray' | 'red' | 'pink' | 'grape' | 'violet' 
@@ -32,6 +33,7 @@ export interface ModuleVisibility {
 }
 
 export interface UserSettings {
+  syncEnabled: boolean
   taskManager: {
     defaultItemsPerPage: number
     notificationCheckInterval: number // in minutes
@@ -58,6 +60,7 @@ export interface UserSettings {
 }
 
 const defaultSettings: UserSettings = {
+  syncEnabled: false,
   taskManager: {
     defaultItemsPerPage: 5,
     notificationCheckInterval: 1, // Default: check every 1 minute
@@ -84,27 +87,30 @@ const defaultSettings: UserSettings = {
 }
 
 export function getUserSettings(): UserSettings {
+  const defaults = structuredClone(defaultSettings)
   try {
-    const stored = localStorage.getItem(SETTINGS_KEY)
+    const status = useStorageState.getState().status
+    if (status === 'guest' || status === 'initializing') defaults.syncEnabled = localStorage.getItem('appz_sync_enabled') === 'true'
+    const stored = readSettings()
     if (stored) {
       const parsed = JSON.parse(stored) as Partial<UserSettings>
       return {
-        ...defaultSettings,
+        ...defaults,
         ...parsed,
         taskManager: {
-          ...defaultSettings.taskManager,
+          ...defaults.taskManager,
           ...parsed.taskManager,
         },
         financeGoals: {
-          ...defaultSettings.financeGoals,
+          ...defaults.financeGoals,
           ...parsed.financeGoals,
         },
         modules: {
-          ...defaultSettings.modules,
+          ...defaults.modules,
           ...parsed.modules,
         },
         appearance: {
-          ...defaultSettings.appearance,
+          ...defaults.appearance,
           ...parsed.appearance,
         },
       }
@@ -112,13 +118,13 @@ export function getUserSettings(): UserSettings {
   } catch (error) {
     console.error('Failed to load user settings:', error)
   }
-  return defaultSettings
+  return defaults
 }
 
-export function setUserSettings(settings: Partial<UserSettings>): void {
-  try {
+export async function setUserSettings(settings: Partial<UserSettings>): Promise<void> {
     const current = getUserSettings()
     const updated: UserSettings = {
+      syncEnabled: settings.syncEnabled ?? current.syncEnabled,
       taskManager: {
         ...current.taskManager,
         ...settings.taskManager,
@@ -136,68 +142,61 @@ export function setUserSettings(settings: Partial<UserSettings>): void {
         ...settings.appearance,
       },
     }
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated))
-  } catch (error) {
-    console.error('Failed to save user settings:', error)
-  }
+    await writeSettings(JSON.stringify(updated))
 }
 
-export function resetUserSettings(): void {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(defaultSettings))
-  } catch (error) {
-    console.error('Failed to reset user settings:', error)
-  }
+export async function resetUserSettings(): Promise<void> {
+  await writeSettings(JSON.stringify(defaultSettings))
 }
 
 export function getTaskManagerItemsPerPage(): number {
   return getUserSettings().taskManager.defaultItemsPerPage
 }
 
-export function setTaskManagerItemsPerPage(value: number): void {
+export async function setTaskManagerItemsPerPage(value: number): Promise<void> {
   const current = getUserSettings()
   current.taskManager.defaultItemsPerPage = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getNotificationCheckInterval(): number {
   return getUserSettings().taskManager.notificationCheckInterval
 }
 
-export function setNotificationCheckInterval(value: number): void {
+export async function setNotificationCheckInterval(value: number): Promise<void> {
   const current = getUserSettings()
   current.taskManager.notificationCheckInterval = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getEnableDueDateNotifications(): boolean {
   return getUserSettings().taskManager.enableDueDateNotifications
 }
 
-export function setEnableDueDateNotifications(value: boolean): void {
+export async function setEnableDueDateNotifications(value: boolean): Promise<void> {
   const current = getUserSettings()
   current.taskManager.enableDueDateNotifications = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getArchiveRetentionDays(): number {
   return getUserSettings().taskManager.archiveRetentionDays
 }
 
-export function setArchiveRetentionDays(value: number): void {
+export async function setArchiveRetentionDays(value: number): Promise<void> {
   const current = getUserSettings()
   current.taskManager.archiveRetentionDays = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getCompletedArchiveDays(): number {
   return getUserSettings().taskManager.completedArchiveDays
 }
 
-export function setCompletedArchiveDays(value: number): void {
+export async function setCompletedArchiveDays(value: number): Promise<void> {
   const current = getUserSettings()
   current.taskManager.completedArchiveDays = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export type ModuleId = 'taskManager' | 'stickyNotes' | 'notes' | 'knowledge' | 'sip' | 'loan' | 'personalFinance' | 'financeGoals'
@@ -206,38 +205,38 @@ export function getModuleVisibility(moduleId: ModuleId): boolean {
   return getUserSettings().modules[moduleId].enabled
 }
 
-export function setModuleVisibility(moduleId: ModuleId, enabled: boolean): void {
+export async function setModuleVisibility(moduleId: ModuleId, enabled: boolean): Promise<void> {
   const current = getUserSettings()
   current.modules[moduleId].enabled = enabled
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getAllModuleVisibility(): UserSettings['modules'] {
   return getUserSettings().modules
 }
 
-export function setAllModuleVisibility(modules: UserSettings['modules']): void {
+export async function setAllModuleVisibility(modules: UserSettings['modules']): Promise<void> {
   const current = getUserSettings()
   current.modules = modules
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getPrimaryColor(): PrimaryColor {
   return getUserSettings().appearance.primaryColor
 }
 
-export function setPrimaryColor(color: PrimaryColor): void {
+export async function setPrimaryColor(color: PrimaryColor): Promise<void> {
   const current = getUserSettings()
   current.appearance.primaryColor = color
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }
 
 export function getFinanceGoalsItemsPerPage(): number {
   return getUserSettings().financeGoals.defaultItemsPerPage
 }
 
-export function setFinanceGoalsItemsPerPage(value: number): void {
+export async function setFinanceGoalsItemsPerPage(value: number): Promise<void> {
   const current = getUserSettings()
   current.financeGoals.defaultItemsPerPage = value
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(current))
+  await writeSettings(JSON.stringify(current))
 }

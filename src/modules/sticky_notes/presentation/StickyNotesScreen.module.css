@@ -9,6 +9,27 @@
   flex: 1;
 }
 
+.card .cardContent {
+  pointer-events: none;
+}
+
+.cardActions {
+  pointer-events: auto;
+}
+
+.cardOpen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cardOpen:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -3px;
+}
+
 .backgroundIcon {
   position: absolute;
   right: 16px;
@@ -60,13 +81,6 @@
 
 .checklistLabel {
   overflow-wrap: anywhere;
-}
-
-.checklistOpen {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .noteIcon {

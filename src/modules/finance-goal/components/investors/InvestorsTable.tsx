@@ -18,7 +18,8 @@ interface InvestorsTableProps {
 export function InvestorsTable({ investors, onEdit, onDelete }: InvestorsTableProps) {
   return (
     <Card withBorder radius="md" padding="lg">
-      <Table striped highlightOnHover withTableBorder withColumnBorders>
+      <Table.ScrollContainer minWidth={600} type="native" role="region" aria-label="Investor table, scroll horizontally for more columns" tabIndex={0}>
+      <Table aria-label="Investor holdings" striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Investor</Table.Th>
@@ -47,12 +48,12 @@ export function InvestorsTable({ investors, onEdit, onDelete }: InvestorsTablePr
                 <Table.Td>
                   <Group gap={6}>
                     <Tooltip label="Edit">
-                      <ActionIcon variant="subtle" onClick={() => onEdit?.(investor)}>
+                      <ActionIcon aria-label={`Edit ${investor.name}`} size={44} variant="subtle" onClick={() => onEdit?.(investor)}>
                         <iconify-icon icon="lucide:edit" width="16" height="16" />
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label="Delete">
-                      <ActionIcon variant="subtle" color="red" onClick={() => onDelete?.(investor)}>
+                      <ActionIcon aria-label={`Delete ${investor.name}`} size={44} variant="subtle" color="red" onClick={() => onDelete?.(investor)}>
                         <iconify-icon icon="lucide:trash-2" width="16" height="16" />
                       </ActionIcon>
                     </Tooltip>
@@ -63,6 +64,7 @@ export function InvestorsTable({ investors, onEdit, onDelete }: InvestorsTablePr
           )}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
     </Card>
   )
 }

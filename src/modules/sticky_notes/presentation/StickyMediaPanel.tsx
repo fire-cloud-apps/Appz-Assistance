@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useStorageLiveQuery as useLiveQuery } from '../../../core/persistence/useStorageLiveQuery'
 import { ActionIcon, Button, Group, Image, Loader, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'

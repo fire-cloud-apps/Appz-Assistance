@@ -1,3 +1,4 @@
+import { Alert } from '@mantine/core'
 import dayjs from 'dayjs'
 import { useEffect, useMemo } from 'react'
 import {
@@ -117,6 +118,7 @@ export function GoalModal({
     reset,
     watch,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<GoalFormValues>({
     resolver: zodResolver(goalFormSchema),
@@ -336,14 +338,19 @@ export function GoalModal({
       userId: profile?.id ?? '',
     }
 
-    await onSubmit(payload)
-    onClose()
+    try {
+      await onSubmit(payload)
+      onClose()
+    } catch (reason) {
+      setError('root', { message: reason instanceof Error ? reason.message : 'The record was not saved.' })
+    }
   }
 
   return (
     <Modal opened={opened} onClose={onClose} title={initial ? 'Edit Goal' : 'Add Goal'} size="xl">
       <form onSubmit={handleSubmit(submitHandler)}>
         <Stack gap="md">
+          {errors.root?.message && <Alert color="red" role="alert">{errors.root.message}</Alert>}
           <Group align="flex-start" gap="md">
             <TextInput
               label="Goal Name"

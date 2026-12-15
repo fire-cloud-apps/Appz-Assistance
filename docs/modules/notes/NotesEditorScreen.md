@@ -6,8 +6,13 @@ This document describes the `NotesEditorScreen`, which provides a rich interface
 
 *   **Note Creation:** Allows users to create new notes. If initiated from a folder view, the note is pre-assigned to that folder.
 *   **Note Editing:** Enables comprehensive editing of existing notes, including title, content, tags, and status.
-*   **Markdown Editor:** New and plain-text notes use Markdown with Edit/Preview modes. The original source is saved in `content`, with an empty `contentHtml`.
-*   **Rich Text Compatibility:** Notes with saved `contentHtml` retain the existing rich-text editor and gain a read-only Preview mode. "Edit as Markdown" explicitly converts the note after confirmation; colors, alignment, and other HTML-only formatting may be lost. Switching Edit/Preview alone never converts content.
+*   **Rich Text Editor:** New notes use the rich-text editor in the creation dialog and full-page screen. A sticky toolbar provides headings, text formatting and color, highlighting, lists and checklists, links, alignment, undo/redo, and table editing. Tables can be inserted or deleted; rows and columns added or removed; headers toggled; cells merged or split; and columns resized.
+*   **Markdown Compatibility:** Existing notes without `contentHtml` retain their Markdown source and editor. "Edit as rich text" explicitly converts after confirmation. "Edit as Markdown" converts rich text after confirmation and may lose tables, colors, alignment, or other formatting. Switching Edit/Preview alone never converts content. Folder descriptions remain Markdown.
+*   **Storage:** Rich text is saved in `contentHtml` and searchable plain text in `content`; both use the selected guest or QuillDB backend.
+*   **Copy:** The copy icon copies the current note body, including unsaved edits, in Edit or Preview mode. Rich notes include HTML and plain text when supported; otherwise plain text is copied. Markdown notes copy their source. Clipboard permissions may be required.
+*   **Download as Markdown:** The icon beside Copy downloads the current note body, including unsaved edits, in Edit or Preview mode. The filename uses the note title (or `note.md` if blank). Existing Markdown is downloaded unchanged; rich text is converted to Markdown, including tables, checklists, and Mermaid source. Tables with merged cells are retained as HTML; colors and other rich-text-only formatting may be lost. Downloading does not change or save the note.
+*   **Mermaid diagrams:** In rich-text notes, paste a complete `mermaid` fenced block or a recognized bare Mermaid diagram, or use the Insert Mermaid diagram toolbar control and paste or type the source there. Fences pasted into a Mermaid block are removed; existing fenced source is preserved and rendered. The editable source and rendered diagram appear together in Edit and Preview, follow the app's light/dark theme, and are saved with the note. Copy includes the source rather than an image. Invalid syntax leaves the source intact and shows an error. Previews are limited to 20,000 characters; image nodes, custom styles, and configuration directives are not supported. Paste a fenced block separately from surrounding prose for automatic detection.
+*   **Legacy Markdown diagrams:** Markdown notes retain their source and do not render Mermaid diagrams until explicitly converted to rich text.
 *   **Title Input:** A prominent text input field for the note's title.
 *   **Tagging System:** Users can add multiple tags to a note using a `TagsInput` component, aiding in organization and search.
 *   **Pin/Favorite Toggles:** Dedicated `Switch` components to mark a note as "pinned" (for quick access) or "favorite" (for important notes).
@@ -18,6 +23,7 @@ This document describes the `NotesEditorScreen`, which provides a rich interface
 *   **Word Count:** Shows the total number of words in the note's content.
 *   **Navigation:** A "Back" button to return to the previous screen (e.g., dashboard or folder view).
 *   **Folder Context:** Displays the name of the folder the note belongs to, if applicable.
+*   **Page Scrolling:** The editor uses normal application-page scrolling rather than a nested, fixed `100vh` scroll area, allowing the surrounding layout to adapt when the mobile keyboard changes the available height.
 
 ## 2. UI Components
 

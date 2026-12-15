@@ -4,6 +4,8 @@ This document provides an overview of the Task Manager module, which is designed
 
 ## Purpose
 
+Tasks and task activities use the [selected storage backend](../../core/persistence.md): IndexedDB for guests or the private QuillDB workspace after Key Login. Search, maintenance, and import/export use that same selection.
+
 The primary purpose of the Task Manager module is to enhance user productivity by providing a comprehensive system for task creation, scheduling, prioritization, and progress tracking. It aims to simplify task management, from simple to-do items to more complex projects with subtasks and recurrence.
 
 ## Features

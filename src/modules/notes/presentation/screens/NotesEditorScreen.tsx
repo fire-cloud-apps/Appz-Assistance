@@ -156,7 +156,7 @@ function NotesEditorScreenContent() {
   }
 
   return (
-    <Box style={{ position: 'relative', minHeight: '100vh', maxHeight: '100vh', overflow: 'auto' }}>
+    <Box pos="relative">
       <Stack gap="md" pt="sm" pb="lg">
         <Group justify="space-between" align="center">
           <Group>
@@ -230,12 +230,13 @@ function NotesEditorScreenContent() {
         </Group>
 
         <Box>
-          <NoteEditor
+          {initialLoadComplete && <NoteEditor
             content={content}
+            title={title}
             html={contentHtml}
             onChange={handleContentChange}
             placeholder="Start writing your note..."
-          />
+          />}
         </Box>
 
         <Group justify="space-between">

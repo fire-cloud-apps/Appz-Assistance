@@ -11,6 +11,7 @@ import {
   Tooltip,
   Badge,
   Box,
+  Burger,
 } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
@@ -26,6 +27,8 @@ import { useApiAccessToken } from '../auth/useApiAccessToken'
 import { useSyncSetting } from '../hooks/useSyncSetting'
 import { ApiError, createApiClient } from './apiClient'
 import styles from './AppZHeader.module.css'
+import { KeyLoginModal } from '../persistence/PersistenceControls'
+import { disconnectStorage, useStorageState } from '../persistence/runtime'
 
 interface AppZHeaderProps {
   mobileOpened: boolean
@@ -44,6 +47,8 @@ interface AppZHeaderProps {
 }
 
 export function AppZHeader({
+  mobileOpened,
+  desktopOpened,
   toggleMobile,
   toggleDesktop,
   toggleColorScheme,
@@ -62,9 +67,12 @@ export function AppZHeader({
   const { getApiAccessToken, hasApiAudience } = useApiAccessToken()
   const { syncEnabled, toggleSync } = useSyncSetting()
   const [isTestingApi, setIsTestingApi] = useState(false)
+  const [keyLoginOpened, setKeyLoginOpened] = useState(false)
+  const storageStatus = useStorageState(state => state.status)
+  const storageDatabase = useStorageState(state => state.connection.database)
 
-  const displayName = isAuthenticated ? profile?.name ?? 'User' : 'Guest'
-  const displayEmail = isAuthenticated ? profile?.email ?? 'No email' : 'Not logged in'
+  const displayName = isAuthenticated ? profile?.name ?? 'User' : storageStatus === 'remote' ? 'Key user' : 'Guest'
+  const displayEmail = isAuthenticated ? profile?.email ?? 'No email' : storageStatus === 'remote' ? storageDatabase : 'Not logged in'
   const displayRole = isAuthenticated ? profile?.roles?.[0] : undefined
 
   const formatTime = (seconds: number) => {
@@ -145,10 +153,32 @@ export function AppZHeader({
   }
 
   return (
-    <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-      <Group gap="xs" h="100%">
+    <Group h="100%" px={{ base: 'xs', sm: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
+      <Group gap="xs" h="100%" wrap="nowrap">
+        <Burger
+          opened={mobileOpened}
+          onClick={toggleMobile}
+          hiddenFrom="sm"
+          size="sm"
+          w={44}
+          h={44}
+          aria-label={mobileOpened ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={mobileOpened}
+          aria-controls="module-navigation"
+        />
+        <Burger
+          opened={desktopOpened}
+          onClick={toggleDesktop}
+          visibleFrom="sm"
+          size="sm"
+          w={44}
+          h={44}
+          aria-label={desktopOpened ? 'Collapse navigation' : 'Expand navigation'}
+          aria-expanded={desktopOpened}
+          aria-controls="module-navigation"
+        />
         <Flex align="center" gap="xs">
-          <UnstyledButton onClick={handleLogoClick} className={styles.logoButton}>
+          <UnstyledButton aria-label="Toggle navigation" onClick={handleLogoClick} className={styles.logoButton}>
             <Group gap="xs" wrap="nowrap">
               <Image src={logo} h={32} w={32} fit="contain" alt="AppZ Logo" className={styles.logoImage} />
               <Stack gap={0}>
@@ -218,7 +248,7 @@ export function AppZHeader({
           withinPortal
         >
           <Menu.Target>
-            <UnstyledButton>
+            <UnstyledButton aria-label="User profile menu">
               <Group gap="xs">
                 {isAuthenticated ? (
                   <Avatar src={profile?.image} radius="xl" size={32} name={displayName} />
@@ -340,6 +370,17 @@ export function AppZHeader({
               </>
             )}
 
+            <Menu.Item leftSection={<Icon icon="tabler:key" width={16} />}
+              onClick={() => {
+                if (storageStatus !== 'remote') { setKeyLoginOpened(true); return }
+                void disconnectStorage().then(warning => {
+                  if (warning) notifications.show({ color: 'orange', title: 'Key Logout', message: warning })
+                }).catch(reason => notifications.show({ color: 'red', title: 'Key Logout', message: reason instanceof Error ? reason.message : 'Logout failed.' }))
+              }}>
+              {storageStatus === 'remote' ? 'Key Logout' : 'Key Login'}
+            </Menu.Item>
+            {!isAuthenticated && <Menu.Item leftSection={<Icon icon="tabler:settings" width={16} />}
+              onClick={() => navigate('/settings')}>Settings</Menu.Item>}
             {/* About Section */}
             <Menu.Item
               leftSection={<Icon icon="tabler:info-circle" width={16} />}
@@ -373,6 +414,7 @@ export function AppZHeader({
             )}
           </Menu.Dropdown>
         </Menu>
+        <KeyLoginModal opened={keyLoginOpened} onClose={() => setKeyLoginOpened(false)} />
       </Group>
     </Group>
   )

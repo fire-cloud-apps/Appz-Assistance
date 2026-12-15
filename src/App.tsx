@@ -1,29 +1,50 @@
 import { RouterProvider } from 'react-router-dom'
 import { MantineProvider, ColorSchemeScript } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Auth0Provider } from '@auth0/auth0-react'
 import { createAppTheme } from './core/theme/appTheme'
 import { router } from './routes'
 import { authConfig } from './core/auth/authConfig'
 import { getPrimaryColor, PrimaryColor } from './core/services/userSettingsService'
+import { queryClient } from './core/services/queryClient'
 import { useState, useEffect } from 'react'
+import { PersistenceGate } from './core/persistence/PersistenceGate'
+import { registerStorageCleanup, registerStorageInitializer, useStorageState } from './core/persistence/runtime'
+import { initializeSchema } from './core/persistence/storage'
+import { clearRemotePreferences, hydratePreferences, restoreGuestAppearance } from './core/persistence/preferences'
+import { useFinanceGoalStore } from './modules/finance-goal/presentation/store/useFinanceGoalStore'
+import { useTaskStore } from './modules/task_manager/presentation/hooks/useTaskStore'
+import { useNoteStore } from './modules/notes/presentation/hooks/useNoteStore'
+import { useBreakTimerStore } from './modules/break_timer/presentation/hooks/useBreakTimerStore'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5,
-      retry: 1,
-    },
-  },
+registerStorageInitializer(async client => {
+  await initializeSchema(client)
+  await hydratePreferences(client)
+})
+registerStorageCleanup(restoreGuestAppearance)
+
+useStorageState.subscribe((state, previous) => {
+  if (state.identity !== previous.identity) {
+    void queryClient.cancelQueries()
+    queryClient.clear()
+    useFinanceGoalStore.setState(useFinanceGoalStore.getInitialState(), true)
+    useTaskStore.getState().reset()
+    useNoteStore.setState(useNoteStore.getInitialState(), true)
+    useBreakTimerStore.setState(useBreakTimerStore.getInitialState(), true)
+    clearRemotePreferences()
+  } else if (state.revision !== previous.revision) {
+    void queryClient.invalidateQueries()
+  }
 })
 
 function App() {
   const [primaryColor, setPrimaryColor] = useState<PrimaryColor>('blue')
+  const storageStatus = useStorageState(state => state.status)
 
   useEffect(() => {
     setPrimaryColor(getPrimaryColor())
-  }, [])
+  }, [storageStatus])
 
   useEffect(() => {
     const handleStorageChange = () => {
@@ -54,7 +75,7 @@ function App() {
               limit={5}
               zIndex={1000}
             />
-            <RouterProvider router={router} />
+            <PersistenceGate><RouterProvider router={router} /></PersistenceGate>
           </MantineProvider>
         </Auth0Provider>
       </QueryClientProvider>

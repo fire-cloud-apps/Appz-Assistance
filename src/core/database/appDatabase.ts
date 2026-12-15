@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie'
 import { InAppNotification } from './models/InAppNotification'
 import { BreakSettings } from '../../modules/break_timer/data/models/BreakSettings'
+import { createStorageDatabase } from '../persistence/storage'
 
 export class AppDatabase extends Dexie {
   inAppNotifications!: Table<InAppNotification>
@@ -43,4 +44,13 @@ export class AppDatabase extends Dexie {
   }
 }
 
-export const db = new AppDatabase()
+export const localAppDb = new AppDatabase()
+export const db = createStorageDatabase<{ inAppNotifications: InAppNotification; breakSettings: BreakSettings }>(localAppDb, {
+  inAppNotifications: { name: 'InAppNotifications', fields: {
+    id: 'text', type: 'text', title: 'text', message: 'text', taskId: 'text', taskTitle: 'text', taskRoute: 'text',
+    isRead: 'boolean', createdAt: 'text', readAt: 'text',
+  } },
+  breakSettings: { name: 'BreakSettings', fields: {
+    id: 'text', breakInterval: 'integer', workingHoursStart: 'text', workingHoursEnd: 'text', createdAt: 'text', updatedAt: 'text',
+  } },
+})

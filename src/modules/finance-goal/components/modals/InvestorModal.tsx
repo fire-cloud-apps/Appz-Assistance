@@ -1,3 +1,4 @@
+import { Alert } from '@mantine/core'
 import { useEffect } from 'react'
 import { Modal, TextInput, Button, Group, Stack } from '@mantine/core'
 import { useForm } from 'react-hook-form'
@@ -28,6 +29,7 @@ export function InvestorModal({ opened, onClose, initial, onSubmit }: InvestorMo
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<InvestorFormValues>({
     resolver: zodResolver(investorFormSchema),
@@ -58,14 +60,19 @@ export function InvestorModal({ opened, onClose, initial, onSubmit }: InvestorMo
       userId: profile?.id ?? '',
     }
 
-    await onSubmit(payload)
-    onClose()
+    try {
+      await onSubmit(payload)
+      onClose()
+    } catch (reason) {
+      setError('root', { message: reason instanceof Error ? reason.message : 'The record was not saved.' })
+    }
   }
 
   return (
     <Modal opened={opened} onClose={onClose} title={initial ? 'Edit Investor' : 'Add Investor'} size="sm">
       <form onSubmit={handleSubmit(submitHandler)}>
         <Stack gap="md">
+          {errors.root?.message && <Alert color="red" role="alert">{errors.root.message}</Alert>}
           <TextInput
             label="Investor Name"
             placeholder="Investor name"

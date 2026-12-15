@@ -24,7 +24,6 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
   const previewContent = note.contentHtml ? stripHtml(note.content || '') : note.content || ''
 
   return (
-    <UnstyledButton onClick={onClick} style={{ width: '100%' }}>
       <Paper 
         p="md" 
         radius="md"
@@ -35,7 +34,8 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
         }}
       >
         <Group justify="space-between" wrap="nowrap" align="flex-start">
-          <Stack gap={4} style={{ flex: 1, overflow: 'hidden' }}>
+          <UnstyledButton aria-label={`Open ${note.title}`} onClick={onClick} style={{ flex: 1, minWidth: 0 }}>
+          <Stack gap={4} style={{ overflow: 'hidden' }}>
             <Group gap="xs" wrap="nowrap">
               {note.isPinned && <Icon icon="tabler:pin" width={14} style={{ color: 'var(--mantine-color-orange-6)' }} />}
               {note.isFavorite && <Icon icon="tabler:star" width={14} style={{ color: 'var(--mantine-color-yellow-6)', fill: 'var(--mantine-color-yellow-6)' }} />}
@@ -55,15 +55,18 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
               )}
             </Group>
           </Stack>
-          <Group gap="xs" align="flex-start">
-            <Text size="xs" c="dimmed">
+          </UnstyledButton>
+          <Stack gap="xs" align="flex-end">
+            <Text size="xs" c="dimmed" visibleFrom="sm">
               {dayjs(note.updatedAt).fromNow()}
             </Text>
             <Menu shadow="md" width={160} position="bottom-end">
               <Menu.Target>
                 <ActionIcon
+                  aria-label={`Actions for ${note.title}`}
+                  title={`Actions for ${note.title}`}
                   variant="subtle"
-                  size="sm"
+                  size={44}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Icon icon="tabler:dots-vertical" width={16} />
@@ -92,9 +95,8 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
-          </Group>
+          </Stack>
         </Group>
       </Paper>
-    </UnstyledButton>
   )
 }

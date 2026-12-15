@@ -33,7 +33,8 @@ export function PortfolioTable({
 }: PortfolioTableProps) {
   return (
     <Card withBorder radius="md" padding="lg">
-      <Table striped highlightOnHover withTableBorder withColumnBorders>
+      <Table.ScrollContainer minWidth={700} type="native" role="region" aria-label="Portfolio table, scroll horizontally for more columns" tabIndex={0}>
+      <Table aria-label="Portfolio holdings" striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>AMC</Table.Th>
@@ -68,12 +69,14 @@ export function PortfolioTable({
                 <Table.Td>
                   <Group gap={6}>
                     <Tooltip label="Edit">
-                      <ActionIcon variant="subtle" onClick={() => onEdit?.(portfolio)}>
+                      <ActionIcon aria-label={`Edit ${portfolio.scheme}`} size={44} variant="subtle" onClick={() => onEdit?.(portfolio)}>
                         <iconify-icon icon="lucide:edit" width="16" height="16" />
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label="Delete">
                       <ActionIcon
+                        aria-label={`Delete ${portfolio.scheme}`}
+                        size={44}
                         variant="subtle"
                         color="red"
                         onClick={() => onDelete?.(portfolio)}
@@ -88,10 +91,12 @@ export function PortfolioTable({
           )}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
       
       {total > 0 && (
         <Group justify="space-between" mt="md">
           <Select
+            aria-label="Portfolio entries per page"
             size="xs"
             value={String(pageSize)}
             data={PAGE_SIZE_OPTIONS}
@@ -102,7 +107,10 @@ export function PortfolioTable({
             Showing {((page - 1) * pageSize) + 1} - {Math.min(page * pageSize, total)} of {total}
           </Text>
           <Pagination
-            size="sm"
+            size={44}
+            getControlProps={(control) => ({
+              'aria-label': { first: 'First page', previous: 'Previous page', next: 'Next page', last: 'Last page' }[control],
+            })}
             total={totalPages}
             value={page}
             onChange={onPageChange}

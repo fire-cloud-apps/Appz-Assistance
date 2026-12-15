@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie'
 import { Folder } from '../models/Folder'
 import { Note } from '../models/Note'
+import { createStorageDatabase } from '../../../../core/persistence/storage'
 
 export class NotesDatabase extends Dexie {
   folders!: Table<Folder>
@@ -41,4 +42,15 @@ export class NotesDatabase extends Dexie {
   }
 }
 
-export const notesDb = new NotesDatabase()
+export const localNotesDb = new NotesDatabase()
+export const notesDb = createStorageDatabase<{ folders: Folder; notes: Note }>(localNotesDb, {
+  folders: { name: 'NoteFolders', fields: {
+    id: 'text', parentId: 'text', level: 'integer', name: 'text', description: 'text', color: 'text', icon: 'text',
+    createdAt: 'text', updatedAt: 'text', isDeleted: 'boolean',
+  } },
+  notes: { name: 'Notes', fields: {
+    id: 'text', folderId: 'text', title: 'text', content: 'text', contentHtml: 'text', tags: 'json', color: 'text',
+    isPinned: 'boolean', isFavorite: 'boolean', createdAt: 'text', updatedAt: 'text', lastViewedAt: 'text',
+    isDeleted: 'boolean', sync: 'boolean', userId: 'text',
+  } },
+})

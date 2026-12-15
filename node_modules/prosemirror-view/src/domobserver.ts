@@ -1,8 +1,11 @@
 import {Selection} from "prosemirror-state"
 import * as browser from "./browser"
-import {domIndex, isEquivalentPosition, selectionCollapsed, parentNode, DOMSelectionRange, DOMNode, DOMSelection} from "./dom"
-import {hasFocusAndSelection, selectionToDOM, selectionFromDOM} from "./selection"
+import {domIndex, selectionCollapsed, parentNode,
+        DOMSelectionRange, DOMNode, isText, isElt} from "./dom"
+import {hasFocusAndSelection, selectionFromDOM} from "./selection"
 import {EditorView} from "./index"
+import {readDOMChange} from "./domchange"
+import {Damage, TextViewDesc, ViewDesc} from "./viewdesc"
 
 const observeOptions = {
   childList: true,
@@ -12,72 +15,29 @@ const observeOptions = {
   attributeOldValue: true,
   subtree: true
 }
-// IE11 has very broken mutation observers, so we also listen to DOMCharacterDataModified
-const useCharData = browser.ie && browser.ie_version <= 11
-
-class SelectionState {
-  anchorNode: Node | null = null
-  anchorOffset: number = 0
-  focusNode: Node | null = null
-  focusOffset: number = 0
-
-  set(sel: DOMSelectionRange) {
-    this.anchorNode = sel.anchorNode; this.anchorOffset = sel.anchorOffset
-    this.focusNode = sel.focusNode; this.focusOffset = sel.focusOffset
-  }
-
-  clear() {
-    this.anchorNode = this.focusNode = null
-  }
-
-  eq(sel: DOMSelectionRange) {
-    return sel.anchorNode == this.anchorNode && sel.anchorOffset == this.anchorOffset &&
-      sel.focusNode == this.focusNode && sel.focusOffset == this.focusOffset
-  }
-}
 
 export class DOMObserver {
   queue: MutationRecord[] = []
   flushingSoon = -1
-  observer: MutationObserver | null = null
-  currentSelection = new SelectionState
-  onCharData: ((e: Event) => void) | null = null
+  observer: MutationObserver
   suppressingSelectionUpdates = false
   lastChangedTextNode: Text | null = null
+  started = false
 
-  constructor(
-    readonly view: EditorView,
-    readonly handleDOMChange: (from: number, to: number, typeOver: boolean, added: Node[]) => void
-  ) {
-    this.observer = window.MutationObserver &&
-      new window.MutationObserver(mutations => {
-        for (let i = 0; i < mutations.length; i++) this.queue.push(mutations[i])
-        if (browser.ie && browser.ie_version <= 11 && mutations.some(
-          m => m.type == "childList" && m.removedNodes.length ||
-               m.type == "characterData" && m.oldValue!.length > m.target.nodeValue!.length)) {
-          // IE11 will sometimes (on backspacing out a single character
-          // text node after a BR node) call the observer callback
-          // before actually updating the DOM, which will cause
-          // ProseMirror to miss the change (see #930)
-          this.flushSoon()
-        } else if (browser.safari && view.composing && mutations.some(
-          m => m.type == "childList" && m.target.nodeName == "TR")) {
-          // Safari does weird stuff when finishing a composition in a
-          // table cell, which tends to involve inserting inappropriate
-          // nodes in the table row.
-          view.input.badSafariComposition = true
-          this.flushSoon()
-        } else {
-          this.flush()
-        }
-      })
-    if (useCharData) {
-      this.onCharData = e => {
-        this.queue.push({target: e.target as Node, type: "characterData", oldValue: (e as any).prevValue} as MutationRecord)
+  constructor(readonly view: EditorView) {
+    this.observer = new window.MutationObserver(mutations => {
+      for (let i = 0; i < mutations.length; i++) this.queue.push(mutations[i])
+      if (browser.safari && view.composing && mutations.some(
+        m => m.type == "childList" && m.target.nodeName == "TR")) {
+        // Safari does weird stuff when finishing a composition in a
+        // table cell, which tends to involve inserting inappropriate
+        // nodes in the table row.
+        view.input.badSafariComposition = true
         this.flushSoon()
+      } else {
+        this.flush()
       }
-    }
-    this.onSelectionChange = this.onSelectionChange.bind(this)
+    })
   }
 
   flushSoon() {
@@ -85,67 +45,37 @@ export class DOMObserver {
       this.flushingSoon = window.setTimeout(() => { this.flushingSoon = -1; this.flush() }, 20)
   }
 
-  forceFlush() {
+  forceFlush(always = false) {
     if (this.flushingSoon > -1) {
       window.clearTimeout(this.flushingSoon)
       this.flushingSoon = -1
-      this.flush()
+      this.flush(true)
+    } else if (always) {
+      this.flush(true)
     }
   }
 
   start() {
-    if (this.observer) {
-      this.observer.takeRecords()
-      this.observer.observe(this.view.dom, observeOptions)
-    }
-    if (this.onCharData)
-      this.view.dom.addEventListener("DOMCharacterDataModified", this.onCharData)
-    this.connectSelection()
+    this.observer.takeRecords()
+    this.observer.observe(this.view.dom, observeOptions)
+    this.started = true
   }
 
   stop() {
-    if (this.observer) {
-      let take = this.observer.takeRecords()
-      if (take.length) {
-        for (let i = 0; i < take.length; i++) this.queue.push(take[i])
-        window.setTimeout(() => this.flush(), 20)
-      }
-      this.observer.disconnect()
+    let take = this.observer.takeRecords()
+    if (take.length) {
+      for (let i = 0; i < take.length; i++) this.queue.push(take[i])
+      window.setTimeout(() => this.flush(), 20)
     }
-    if (this.onCharData) this.view.dom.removeEventListener("DOMCharacterDataModified", this.onCharData)
-    this.disconnectSelection()
+    this.observer.disconnect()
+    this.started = false
   }
 
-  connectSelection() {
-    this.view.dom.ownerDocument.addEventListener("selectionchange", this.onSelectionChange)
-  }
-
-  disconnectSelection() {
-    this.view.dom.ownerDocument.removeEventListener("selectionchange", this.onSelectionChange)
-  }
-
-  suppressSelectionUpdates() {
-    this.suppressingSelectionUpdates = true
-    setTimeout(() => this.suppressingSelectionUpdates = false, 50)
-  }
-
-  onSelectionChange() {
-    if (!hasFocusAndSelection(this.view)) return
-    if (this.suppressingSelectionUpdates) return selectionToDOM(this.view)
-    // Deletions on IE11 fire their events in the wrong order, giving
-    // us a selection change event before the DOM changes are
-    // reported.
-    if (browser.ie && browser.ie_version <= 11 && !this.view.state.selection.empty) {
-      let sel = this.view.domSelectionRange()
-      // Selection.isCollapsed isn't reliable on IE
-      if (sel.focusNode && isEquivalentPosition(sel.focusNode, sel.focusOffset, sel.anchorNode!, sel.anchorOffset))
-        return this.flushSoon()
-    }
-    this.flush()
-  }
-
-  setCurSelection() {
-    this.currentSelection.set(this.view.domSelectionRange())
+  stopped<T>(f: () => T): T {
+    if (!this.started) return f()
+    this.stop()
+    try { return f() }
+    finally { this.start() }
   }
 
   ignoreSelectionChange(sel: DOMSelectionRange) {
@@ -159,26 +89,27 @@ export class DOMObserver {
     let desc = container && this.view.docView.nearestDesc(container)
     if (desc && desc.ignoreMutation({
       type: "selection",
-      target: container!.nodeType == 3 ? container!.parentNode! : container!
+      target: isText(container!) ? container!.parentNode! : container!
     })) {
-      this.setCurSelection()
+      this.view.domSel.ignore(sel)
       return true
     }
   }
 
   pendingRecords() {
-    if (this.observer) for (let mut of this.observer.takeRecords()) this.queue.push(mut)
+    for (let mut of this.observer.takeRecords()) this.queue.push(mut)
     return this.queue
   }
 
-  flush() {
+  flush(readSel = true) {
     let {view} = this
     if (!view.docView || this.flushingSoon > -1) return
     let mutations = this.pendingRecords()
     if (mutations.length) this.queue = []
+    if (readSel) view.domSel.read()
 
-    let sel = view.domSelectionRange()
-    let newSel = !this.suppressingSelectionUpdates && !this.currentSelection.eq(sel) && hasFocusAndSelection(view) && !this.ignoreSelectionChange(sel)
+    let selChange = !view.domSel.suppress && !view.domSel.synced && !!hasFocusAndSelection(view) &&
+      !this.ignoreSelectionChange(view.domSel.range)
 
     let from = -1, to = -1, typeOver = false, added: Node[] = []
     if (view.editable) {
@@ -192,13 +123,16 @@ export class DOMObserver {
       }
     }
 
-    if (added.some(n => n.nodeName == "BR") && (view.input.lastKeyCode == 8 || view.input.lastKeyCode == 46)) {
+    if (added.some(n => n.nodeName == "BR") &&
+        (view.input.lastKeyCode == 8 || view.input.lastKeyCode == 46 ||
+         browser.chrome && (view.composing || view.input.compositionEndedAt > Date.now() - 50) &&
+         mutations.some(m => m.type == "childList" && m.removedNodes.length))) {
       // Browsers sometimes insert a bogus break node if you
       // backspace out the last bit of text before an inline-flex node (#1552)
       for (let node of added) if (node.nodeName == "BR" && node.parentNode) {
         let after = node.nextSibling
-        while (after && after.nodeType == 1) {
-          if ((after as HTMLElement).contentEditable == "false") {
+        while (after && isElt(after)) {
+          if (after.contentEditable == "false") {
             node.parentNode.removeChild(node)
             break
           }
@@ -212,7 +146,7 @@ export class DOMObserver {
         if (a.parentNode && a.parentNode.parentNode == b.parentNode) b.remove()
         else a.remove()
       } else {
-        let {focusNode} = this.currentSelection
+        let {focusNode} = view.domSel.range
         for (let br of brs) {
           let parent = br.parentNode
           if (parent && parent.nodeName == "LI" && (!focusNode || blockParent(view, focusNode) != parent))
@@ -221,38 +155,36 @@ export class DOMObserver {
       }
     }
 
-    let readSel: Selection | null = null
+    let newSel: Selection | null = null
     // If it looks like the browser has reset the selection to the
     // start of the document after focus, restore the selection from
     // the state
-    if (from < 0 && newSel && view.input.lastFocus > Date.now() - 200 &&
-        Math.max(view.input.lastTouch, view.input.lastClick.time) < Date.now() - 300 &&
-        selectionCollapsed(sel) && (readSel = selectionFromDOM(view)) &&
-        readSel.eq(Selection.near(view.state.doc.resolve(0), 1))) {
+    if (from < 0 && selChange && view.domSel.active && view.input.lastFocus > Date.now() - 200 &&
+        view.input.lastTouch < Date.now() - 300 &&
+        selectionCollapsed(view.domSel.range) && (newSel = selectionFromDOM(view, view.domSel.range)) &&
+        newSel.eq(Selection.near(view.state.doc.resolve(0), 1))) {
       view.input.lastFocus = 0
-      selectionToDOM(view)
-      this.currentSelection.set(sel)
+      view.domSel.sync()
       view.scrollToSelection()
-    } else if (from > -1 || newSel) {
-      if (from > -1) {
-        view.docView.markDirty(from, to)
-        checkCSS(view)
-      }
+    } else if (from > -1 || selChange) {
+      if (from > -1) checkCSS(view)
       if (view.input.badSafariComposition) {
         view.input.badSafariComposition = false
         fixUpBadSafariComposition(view, added)
       }
-      this.handleDOMChange(from, to, typeOver, added)
-      if (view.docView && view.docView.dirty) view.updateState(view.state)
-      else if (!this.currentSelection.eq(sel)) selectionToDOM(view)
-      this.currentSelection.set(sel)
+      readDOMChange(this.view, from, to, selChange, typeOver, added)
+      if (view.docView && view.docView.damage) view.updateState(view.state)
+      else if (selChange) view.domSel.sync()
     }
   }
 
   registerMutation(mut: MutationRecord, added: Node[]) {
     // Ignore mutations inside nodes that were already noted as inserted
     if (added.indexOf(mut.target) > -1) return null
-    let desc = this.view.docView.nearestDesc(mut.target)
+    let desc: ViewDesc | undefined
+    for (let scan: DOMNode | null = mut.target; scan; scan = scan.parentNode) {
+      if (desc = this.view.docView.getDesc(scan)) break
+    }
     if (mut.type == "attributes" &&
         (desc == this.view.docView || mut.attributeName == "contenteditable" ||
          // Firefox sometimes fires spurious events for null/empty styles
@@ -264,31 +196,27 @@ export class DOMObserver {
       for (let i = 0; i < mut.addedNodes.length; i++) {
         let node = mut.addedNodes[i]
         added.push(node)
-        if (node.nodeType == 3) this.lastChangedTextNode = node as Text
+        if (isText(node)) this.lastChangedTextNode = node
       }
-      if (desc.contentDOM && desc.contentDOM != desc.dom && !desc.contentDOM.contains(mut.target))
+      if (desc.contentDOM && desc.contentDOM != desc.dom && !desc.contentDOM.contains(mut.target)) {
+        desc.markDamage(Damage.Structure)
         return {from: desc.posBefore, to: desc.posAfter}
-      let prev = mut.previousSibling, next = mut.nextSibling
-      if (browser.ie && browser.ie_version <= 11 && mut.addedNodes.length) {
-        // IE11 gives us incorrect next/prev siblings for some
-        // insertions, so if there are added nodes, recompute those
-        for (let i = 0; i < mut.addedNodes.length; i++) {
-          let {previousSibling, nextSibling} = mut.addedNodes[i]
-          if (!previousSibling || Array.prototype.indexOf.call(mut.addedNodes, previousSibling) < 0) prev = previousSibling
-          if (!nextSibling || Array.prototype.indexOf.call(mut.addedNodes, nextSibling) < 0) next = nextSibling
-        }
       }
+      let prev = mut.previousSibling, next = mut.nextSibling
       let fromOffset = prev && prev.parentNode == mut.target
           ? domIndex(prev) + 1 : 0
       let from = desc.localPosFromDOM(mut.target, fromOffset, -1)
       let toOffset = next && next.parentNode == mut.target
           ? domIndex(next) : mut.target.childNodes.length
       let to = desc.localPosFromDOM(mut.target, toOffset, 1)
+      desc.markDamage(desc.contentDOM?.contains(mut.target) ? Damage.ChildList : Damage.Structure)
       return {from, to}
     } else if (mut.type == "attributes") {
+      desc.markDamage(Damage.Structure)
       return {from: desc.posAtStart - desc.border, to: desc.posAtEnd + desc.border}
     } else { // "characterData"
       this.lastChangedTextNode = mut.target as Text
+      desc.markDamage(desc instanceof TextViewDesc && mut.target == desc.nodeDOM ? Damage.Text : Damage.Structure)
       return {
         from: desc.posAtStart,
         to: desc.posAtEnd,
@@ -316,46 +244,6 @@ function checkCSS(view: EditorView) {
   }
 }
 
-function rangeToSelectionRange(view: EditorView, range: StaticRange) {
-  let anchorNode = range.startContainer, anchorOffset = range.startOffset
-  let focusNode = range.endContainer, focusOffset = range.endOffset
-
-  let currentAnchor = view.domAtPos(view.state.selection.anchor)
-  // Since such a range doesn't distinguish between anchor and head,
-  // use a heuristic that flips it around if its end matches the
-  // current anchor.
-  if (isEquivalentPosition(currentAnchor.node, currentAnchor.offset, focusNode, focusOffset))
-    [anchorNode, anchorOffset, focusNode, focusOffset] = [focusNode, focusOffset, anchorNode, anchorOffset]
-  return {anchorNode, anchorOffset, focusNode, focusOffset}
-}
-
-// Used to work around a Safari Selection/shadow DOM bug
-// Based on https://github.com/codemirror/dev/issues/414 fix
-export function safariShadowSelectionRange(view: EditorView, selection: DOMSelection): DOMSelectionRange | null {
-  if ((selection as any).getComposedRanges) {
-    let range = (selection as any).getComposedRanges(view.root)[0] as StaticRange
-    if (range) return rangeToSelectionRange(view, range)
-  }
-
-  let found: StaticRange | undefined
-  function read(event: InputEvent) {
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    found = event.getTargetRanges()[0]
-  }
-
-  // Because Safari (at least in 2018-2022) doesn't provide regular
-  // access to the selection inside a shadowRoot, we have to perform a
-  // ridiculous hack to get at it—using `execCommand` to trigger a
-  // `beforeInput` event so that we can read the target range from the
-  // event.
-  view.dom.addEventListener("beforeinput", read, true)
-  document.execCommand("indent")
-  view.dom.removeEventListener("beforeinput", read, true)
-
-  return found ? rangeToSelectionRange(view, found) : null
-}
-
 function blockParent(view: EditorView, node: DOMNode): Node | null {
   for (let p = node.parentNode; p && p != view.dom; p = p.parentNode) {
     let desc = view.docView.nearestDesc(p, true)
@@ -369,7 +257,7 @@ function blockParent(view: EditorView, node: DOMNode): Node | null {
 // into the table row around that cell, greatly confusing everything
 // (#188).
 function fixUpBadSafariComposition(view: EditorView, addedNodes: readonly DOMNode[]) {
-  let {focusNode, focusOffset} = view.domSelectionRange()
+  let {focusNode, focusOffset} = view.domSel.range
   for (let node of addedNodes) {
     if (node.parentNode?.nodeName == "TR") {
       let nextCell = node.nextSibling
@@ -378,8 +266,7 @@ function fixUpBadSafariComposition(view: EditorView, addedNodes: readonly DOMNod
         let parent = nextCell
         for (;;) {
           let first = parent.firstChild
-          if (!first || first.nodeType != 1 || (first as HTMLElement).contentEditable == "false" ||
-              /^(BR|IMG)$/.test(first.nodeName)) break
+          if (!first || !isElt(first) || first.contentEditable == "false" || /^(BR|IMG)$/.test(first.nodeName)) break
           parent = first
         }
         parent.insertBefore(node, parent.firstChild)

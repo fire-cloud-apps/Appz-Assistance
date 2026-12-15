@@ -4,6 +4,8 @@ This document describes the application's strategy for interacting with external
 
 ## Overview
 
+AppZ supports unchanged guest IndexedDB storage and private QuillDB workspaces selected by Key Login. See [persistence](./persistence.md) for setup, schemas, transactions, failure behavior, and credential boundaries. Existing database exports are storage adapters; local Dexie instances remain available explicitly for guest migration. Data consumers use the storage-aware live-query wrapper rather than importing Dexie's hook directly.
+
 The application's data interaction layer is designed to abstract away the complexities of data fetching and storage, providing a consistent interface for the rest of the application. It primarily leverages:
 
 *   **React Query (TanStack Query):** For managing server state, including data fetching, caching, synchronization, and error handling for external API interactions.

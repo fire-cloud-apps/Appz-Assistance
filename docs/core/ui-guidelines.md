@@ -25,6 +25,10 @@ This document outlines the principles and guidelines for designing and implement
 *   **CSS Modules:** For component-specific styling that cannot be achieved with Mantine props or theme overrides, use CSS Modules (`.module.css`). This scopes styles locally and prevents global style conflicts.
 *   **Avoid Inline Styles:** Minimize the use of inline styles (`style={{...}}`) as they can be difficult to maintain and override.
 *   **Responsive Design:** Design and implement components to be responsive, adapting gracefully to different screen sizes and orientations. Mantine's responsive props and hooks should be utilized.
+*   **App Shell Offsets:** Set responsive spacing through `AppShell` padding props. Do not override main padding with a global shorthand, which removes the fixed header and sidebar offsets.
+*   **Wide Content:** Keep wide tables and calendars in named, keyboard-focusable horizontal scroll regions rather than hiding overflowing application content.
+*   **Mobile Navigation:** Use the labelled navigation toggle. Selecting Home, Profile, Settings, or a module closes the mobile navigation.
+*   **Viewport Sizing:** Prefer natural page scrolling and dynamic viewport units where viewport sizing is necessary. Do not force a minimum body width that exceeds the available width when scrollbars or zoom are present.
 
 ### 3. Typography
 

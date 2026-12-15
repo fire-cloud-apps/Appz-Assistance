@@ -24,7 +24,7 @@ import { useGoals, useInvestor, usePortfolio, useSIP } from '../../modules/finan
 import { useQuery } from '@tanstack/react-query'
 import { noteRepository } from '../../modules/notes/data/repositories'
 import { useMemo } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useStorageLiveQuery as useLiveQuery } from '../persistence/useStorageLiveQuery'
 import { stickyDb } from '../../modules/sticky_notes/data/stickyDatabase'
 
 interface ChartBar {

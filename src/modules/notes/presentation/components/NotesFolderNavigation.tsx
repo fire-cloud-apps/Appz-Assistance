@@ -82,6 +82,7 @@ function FolderBranch(props: FolderBranchProps) {
           variant="subtle"
           color="gray"
           aria-label={`${expanded ? 'Collapse' : 'Expand'} ${folder.name}`}
+          title={`${expanded ? 'Collapse' : 'Expand'} ${folder.name}`}
           aria-expanded={expanded}
           onClick={() => setExpanded(current => !current)}
         >

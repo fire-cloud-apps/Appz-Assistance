@@ -29,6 +29,9 @@ import { financeSearchModule } from '../../modules/finance-goal/data/globalSearc
 import { stickySearchModule } from '../../modules/sticky_notes/data/globalSearch'
 import { useStickyMaintenance } from '../../modules/sticky_notes/presentation/useStickyMaintenance'
 import { StickyFloatingPanel } from '../../modules/sticky_notes/presentation/StickyFloatingPanel'
+import { useStorageState } from '../persistence/runtime'
+import { saveColorScheme } from '../persistence/preferences'
+import { notifications } from '@mantine/notifications'
 
 const hasAuthCallbackParams = () => {
   if (typeof window === 'undefined') return false
@@ -42,7 +45,11 @@ const hasAuthCallbackParams = () => {
 }
 
 export function MainLayout() {
-  const { colorScheme, toggleColorScheme } = useMantineColorScheme()
+  const { colorScheme, toggleColorScheme: toggleLocalColorScheme } = useMantineColorScheme()
+  const toggleColorScheme = () => {
+    void saveColorScheme(colorScheme === 'dark' ? 'light' : 'dark').then(() => toggleLocalColorScheme())
+      .catch(reason => notifications.show({ color: 'red', title: 'Theme was not saved', message: reason instanceof Error ? reason.message : 'Storage failed.' }))
+  }
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure(false)
   const [desktopOpened, { toggle: toggleDesktop }] = useDisclosure(true)
   const [aboutModalOpened, { open: openAboutModal, close: closeAboutModal }] = useDisclosure(false);
@@ -50,6 +57,7 @@ export function MainLayout() {
   const location = useLocation()
   const { isAuthenticated, isLoading, loginWithRedirect, error } = useAuth0()
   const { syncEnabled } = useSyncSetting()
+  const keyAuthenticated = useStorageState(state => state.status === 'remote')
   const isHandlingAuthCallback = hasAuthCallbackParams()
 
   // Break Timer - for starting timer from header
@@ -175,7 +183,7 @@ export function MainLayout() {
 
   // Check auth state for rendering after hook declarations to keep hook order stable
   const showAuthLoading = isLoading || isHandlingAuthCallback
-  const showAuthScreen = syncEnabled && !isLoading && !isAuthenticated
+  const showAuthScreen = syncEnabled && !isLoading && !isAuthenticated && !keyAuthenticated
 
   if (showAuthLoading) {
     return (
@@ -228,7 +236,7 @@ export function MainLayout() {
         breakpoint: 'sm',
         collapsed: { mobile: !mobileOpened, desktop: !desktopOpened },
       }}
-      padding="md"
+      padding={{ base: 'xs', sm: 'md' }}
     >
       <AppShell.Header>
         <AppZHeader
@@ -259,7 +267,7 @@ export function MainLayout() {
         />
       </AppShell.Header>
 
-      <AppShell.Navbar p="xs">
+      <AppShell.Navbar id="module-navigation" aria-label="Module navigation" p="xs">
         <ModuleMenu
           moduleGroups={moduleGroups}
           activeModule={activeModule}
@@ -276,7 +284,7 @@ export function MainLayout() {
         />
       </AppShell.Navbar>
 
-      <AppShell.Main style={{ overflowX: 'hidden' }}>
+      <AppShell.Main style={{ minWidth: 0 }}>
         <Outlet />
       </AppShell.Main>
 

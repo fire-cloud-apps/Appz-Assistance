@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Modal, TextInput, TagsInput, Button, Stack, Group, Switch, ColorInput } from '@mantine/core'
-import { Controller, useForm } from 'react-hook-form'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Modal, Text, TextInput, TagsInput, Button, Stack, Group, Switch, ColorInput } from '@mantine/core'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Note } from '../../data/models/Note'
-import { useCreateNote, useUpdateNote } from '../hooks/useNoteQueries'
+import { useCreateNote, useUpdateNote, useNoteById } from '../hooks/useNoteQueries'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
-import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
+import { NoteEditor } from './NoteEditor'
 
 const noteSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Max 200 characters'),
@@ -34,8 +34,12 @@ export function CreateNoteModal({
   const isEditing = !!noteId
   const createNote = useCreateNote()
   const updateNote = useUpdateNote()
+  const { data: existingNote, isLoading: noteLoading, isError: noteError } = useNoteById(noteId ?? '')
   const [color, setColor] = useState<string | undefined>(undefined)
   const [tags, setTags] = useState<string[]>([])
+  const [contentHtml, setContentHtml] = useState('')
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const initialized = useRef(false)
   const { profile } = useAuthUser()
 
   const { register, control, handleSubmit, formState: { errors }, reset, setValue } = useForm<NoteFormData>({
@@ -47,31 +51,42 @@ export function CreateNoteModal({
       isFavorite: false,
     }
   })
+  const title = useWatch({ control, name: 'title' })
 
   useEffect(() => {
-    if (opened) {
-      reset()
-      setColor(undefined)
-      setTags([])
+    if (!opened) {
+      initialized.current = false
+    } else if (!initialized.current && (!isEditing || existingNote)) {
+      reset(existingNote && isEditing ? {
+        title: existingNote.title, content: existingNote.content,
+        isPinned: existingNote.isPinned, isFavorite: existingNote.isFavorite,
+      } : undefined)
+      setContentHtml(existingNote && isEditing ? existingNote.contentHtml ?? '' : '')
+      setColor(existingNote && isEditing ? existingNote.color : undefined)
+      setTags(existingNote && isEditing ? existingNote.tags ?? [] : [])
+      setSaveError(null)
+      initialized.current = true
     }
-  }, [opened, reset])
+  }, [opened, reset, existingNote, isEditing])
 
   const onSubmit = async (data: NoteFormData) => {
+    setSaveError(null)
     try {
       if (isEditing) {
+        if (!existingNote) throw new Error('The note could not be loaded.')
         await updateNote.mutateAsync({
+          ...existingNote,
           id: noteId,
           folderId,
           title: data.title,
           content: data.content || '',
+          contentHtml,
           tags,
           color,
           isPinned: data.isPinned || false,
           isFavorite: data.isFavorite || false,
-          createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-          isDeleted: false,
-        } as Note)
+        })
       } else {
         const now = new Date().toISOString()
         const newNote: Note = {
@@ -79,6 +94,7 @@ export function CreateNoteModal({
           folderId,
           title: data.title,
           content: data.content || '',
+          contentHtml,
           tags,
           color,
           isPinned: data.isPinned || false,
@@ -97,6 +113,7 @@ export function CreateNoteModal({
       onClose()
     } catch (error) {
       console.error('Failed to save note:', error)
+      setSaveError(error instanceof Error ? error.message : 'Could not save note.')
     }
   }
 
@@ -105,10 +122,13 @@ export function CreateNoteModal({
       opened={opened} 
       onClose={onClose} 
       title={isEditing ? 'Edit Note' : 'Create Note'}
-      size="md"
+      size="xl"
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <Stack gap="md">
+          {isEditing && noteLoading && <Text size="sm">Loading note...</Text>}
+          {isEditing && noteError && <Alert color="red" role="alert">Could not load note.</Alert>}
+          {saveError && <Alert color="red" role="alert">{saveError}</Alert>}
           <TextInput
             label="Title"
             placeholder="Enter note title"
@@ -119,16 +139,18 @@ export function CreateNoteModal({
             control={control}
             name="content"
             render={({ field }) => (
-              <MarkdownEditor
-                {...field}
-                value={field.value ?? ''}
+              opened && (!isEditing || !!existingNote) ? <NoteEditor
+                content={field.value ?? ''}
+                title={title}
+                html={contentHtml}
+                onChange={(text, html) => { field.onChange(text); setContentHtml(html) }}
                 label="Content"
                 placeholder="Enter note content (optional)"
-                error={errors.content?.message}
-                rows={5}
-              />
+                stickyOffset="0px"
+              /> : <></>
             )}
           />
+          {errors.content?.message && <Text size="sm" c="red" role="alert">{errors.content.message}</Text>}
           <TagsInput
             label="Tags"
             placeholder="Add tags (press Enter)"
@@ -158,7 +180,7 @@ export function CreateNoteModal({
             <Button variant="default" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={createNote.isPending || updateNote.isPending}>
+            <Button type="submit" loading={createNote.isPending || updateNote.isPending} disabled={isEditing && !existingNote}>
               {isEditing ? 'Update' : 'Create'}
             </Button>
           </Group>

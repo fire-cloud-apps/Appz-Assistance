@@ -1,10 +1,11 @@
 import {Fragment, DOMParser, TagParseRule, Node, Mark, ResolvedPos} from "prosemirror-model"
 import {TextSelection, Transaction} from "prosemirror-state"
 
-import {selectionBetween, selectionFromDOM, selectionToDOM} from "./selection"
-import {selectionCollapsed, keyEvent, DOMNode} from "./dom"
+import {selectionBetween, selectionFromDOM} from "./selection"
+import {selectionCollapsed, DOMNode, isElt, contains} from "./dom"
 import * as browser from "./browser"
 import {EditorView} from "./index"
+import {dispatchKey} from "./input"
 
 // Note that all referencing and parsing is done with the
 // start-of-operation selection and document, since that's the one
@@ -12,13 +13,13 @@ import {EditorView} from "./index"
 // the modification is mapped over those before it is applied, in
 // readDOMChange.
 
-function parseBetween(view: EditorView, from_: number, to_: number) {
+function parseBetween(view: EditorView, from_: number, to_: number, addedNodes: readonly DOMNode[]) {
   let {node: parent, fromOffset, toOffset, from, to} = view.docView.parseRange(from_, to_)
 
-  let domSel = view.domSelectionRange()
+  let domSel = view.domSel.range
   let find: {node: DOMNode, offset: number, pos?: number}[] | undefined
   let anchor = domSel.anchorNode
-  if (anchor && view.dom.contains(anchor.nodeType == 1 ? anchor : anchor.parentNode)) {
+  if (anchor && contains(view.dom, anchor)) {
     find = [{node: anchor, offset: domSel.anchorOffset}]
     if (!selectionCollapsed(domSel))
       find.push({node: domSel.focusNode!, offset: domSel.focusOffset})
@@ -44,7 +45,7 @@ function parseBetween(view: EditorView, from_: number, to_: number) {
     to: toOffset,
     preserveWhitespace: $from.parent.type.whitespace == "pre" ? "full" : true,
     findPositions: find,
-    ruleFromNode,
+    ruleFromNode: ruleFromNode(addedNodes),
     context: $from
   })
   if (find && find[0].pos != null) {
@@ -55,10 +56,10 @@ function parseBetween(view: EditorView, from_: number, to_: number) {
   return {doc, sel, from, to}
 }
 
-function ruleFromNode(dom: DOMNode): Omit<TagParseRule, "tag"> | null {
+const ruleFromNode = (added: readonly DOMNode[]) => (dom: DOMNode): Omit<TagParseRule, "tag"> | null => {
   let desc = dom.pmViewDesc
   if (desc) {
-    return desc.parseRule()
+    return desc.parseRule(added)
   } else if (dom.nodeName == "BR" && dom.parentNode) {
     // Safari replaces the list item or table cell with a BR
     // directly in the list node (?!) if you delete the last
@@ -78,17 +79,18 @@ function ruleFromNode(dom: DOMNode): Omit<TagParseRule, "tag"> | null {
 
 const isInline = /^(a|abbr|acronym|b|bd[io]|big|br|button|cite|code|data(list)?|del|dfn|em|i|img|ins|kbd|label|map|mark|meter|output|q|ruby|s|samp|small|span|strong|su[bp]|time|u|tt|var)$/i
 
-export function readDOMChange(view: EditorView, from: number, to: number, typeOver: boolean, addedNodes: readonly DOMNode[]) {
+export function readDOMChange(view: EditorView, from: number, to: number, selChange: boolean,
+                              typeOver: boolean, addedNodes: readonly DOMNode[]) {
   let compositionID = view.input.compositionPendingChanges || (view.composing ? view.input.compositionID : 0)
   view.input.compositionPendingChanges = 0
 
   if (from < 0) {
     let origin = view.input.lastSelectionTime > Date.now() - 50 ? view.input.lastSelectionOrigin : null
-    let newSel = selectionFromDOM(view, origin)
-    if (newSel && !view.state.selection.eq(newSel)) {
+    let newSel = selectionFromDOM(view, view.domSel.range, origin)
+    if (newSel && !view.state.selection.eq(newSel) && view.domSel.active) {
       if (browser.chrome && browser.android &&
           view.input.lastKeyCode === 13 && Date.now() - 100 < view.input.lastKeyCodeTime &&
-          view.someProp("handleKeyDown", f => f(view, keyEvent(13, "Enter"))))
+          dispatchKey(view, "Enter"))
         return
       let tr = view.state.tr.setSelection(newSel)
       if (origin == "pointer") tr.setMeta("pointer", true)
@@ -105,7 +107,7 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
   to = view.state.doc.resolve(to).after(shared + 1)
 
   let sel = view.state.selection
-  let parse = parseBetween(view, from, to)
+  let parse = parseBetween(view, from, to, addedNodes)
 
   let doc = view.state.doc, compare = doc.slice(parse.from, parse.to)
   let preferredPos, preferredSide: "start" | "end"
@@ -122,9 +124,9 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
   let change = findDiff(compare.content, parse.doc.content, parse.from, preferredPos, preferredSide)
   if (change) view.input.domChangeCount++
   if ((browser.ios && view.input.lastIOSEnter > Date.now() - 225 || browser.android) &&
-      addedNodes.some(n => n.nodeType == 1 && !isInline.test(n.nodeName)) &&
+      addedNodes.some(n => isElt(n) && !isInline.test(n.nodeName)) &&
       (!change || change.endA >= change.endB) &&
-      view.someProp("handleKeyDown", f => f(view, keyEvent(13, "Enter")))) {
+      dispatchKey(view, "Enter")) {
     view.input.lastIOSEnter = 0
     return
   }
@@ -161,17 +163,6 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
     }
   }
 
-  // IE11 will insert a non-breaking space _ahead_ of the space after
-  // the cursor space when adding a space before another space. When
-  // that happened, adjust the change to cover the space instead.
-  if (browser.ie && browser.ie_version <= 11 && change.endB == change.start + 1 &&
-      change.endA == change.start && change.start > parse.from &&
-      parse.doc.textBetween(change.start - parse.from - 1, change.start - parse.from + 1) == " \u00a0") {
-    change.start--
-    change.endA--
-    change.endB--
-  }
-
   let $from = parse.doc.resolveNoCache(change.start - parse.from)
   let $to = parse.doc.resolveNoCache(change.endB - parse.from)
   let $fromA = doc.resolve(change.start)
@@ -180,18 +171,17 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
   // as being an iOS enter press), just dispatch an Enter key instead.
   if (((browser.ios && view.input.lastIOSEnter > Date.now() - 225 &&
         (!inlineChange || addedNodes.some(n => n.nodeName == "DIV" || n.nodeName == "P"))) ||
-       (!inlineChange && $from.pos < parse.doc.content.size &&
-        (!$from.sameParent($to) || !$from.parent.inlineContent) &&
-        $from.pos < $to.pos && !/\S/.test(parse.doc.textBetween($from.pos, $to.pos, "", "")))) &&
-      view.someProp("handleKeyDown", f => f(view, keyEvent(13, "Enter")))) {
+       (!inlineChange && looksLikeEnter(parse.doc, $from.pos, $to.pos))) &&
+      dispatchKey(view, "Enter")) {
     view.input.lastIOSEnter = 0
     return
   }
   // Same for backspace
   if (view.state.selection.anchor > change.start &&
-      looksLikeBackspace(doc, change.start, change.endA, $from, $to) &&
-      view.someProp("handleKeyDown", f => f(view, keyEvent(8, "Backspace")))) {
-    if (browser.android && browser.chrome) view.domObserver.suppressSelectionUpdates() // #820
+      (inlineChange ? change.endA > change.start && change.endB == change.start
+        : looksLikeBlockJoin(doc, change.start, change.endA, $from, $to)) &&
+      dispatchKey(view, "Backspace")) {
+    if (browser.android && browser.chrome) view.domSel.suppressChanges()
     return
   }
 
@@ -213,9 +203,7 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
       parse.sel && parse.sel.anchor == parse.sel.head && parse.sel.head == change.endA) {
     change.endB -= 2
     $to = parse.doc.resolveNoCache(change.endB - parse.from)
-    setTimeout(() => {
-      view.someProp("handleKeyDown", function (f) { return f(view, keyEvent(13, "Enter")); })
-    }, 20)
+    setTimeout(() => dispatchKey(view, "Enter"), 20)
   }
 
   let chFrom = change.start, chTo = change.endA
@@ -228,12 +216,9 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
       // Chrome will sometimes, during composition, report the
       // selection in the wrong place. If it looks like that is
       // happening, don't update the selection.
-      // Edge just doesn't move the cursor forward when you start typing
-      // in an empty block or between br nodes.
       if (sel && !(browser.chrome && view.composing && sel.empty &&
-        (change!.start != change!.endB || view.input.lastChromeDelete < Date.now() - 100) &&
-        (sel.head == chFrom || sel.head == tr.mapping.map(chTo) - 1) ||
-        browser.ie && sel.empty && sel.head == chFrom))
+           (change!.start != change!.endB || view.input.lastChromeDelete < Date.now() - 100) &&
+           (sel.head == chFrom || sel.head == tr.mapping.map(chTo) - 1)))
         tr.setSelection(sel)
     }
     if (compositionID) tr.setMeta("composition", compositionID)
@@ -243,12 +228,6 @@ export function readDOMChange(view: EditorView, from: number, to: number, typeOv
   let markChange
   if (inlineChange) {
     if ($from.pos == $to.pos) { // Deletion
-      // IE11 sometimes weirdly moves the DOM selection around after
-      // backspacing out the first element in a textblock
-      if (browser.ie && browser.ie_version <= 11 && $from.parentOffset == 0) {
-        view.domObserver.suppressSelectionUpdates()
-        setTimeout(() => selectionToDOM(view), 20)
-      }
       let tr = mkTr(view.state.tr.delete(chFrom, chTo))
       let marks = doc.resolve(change.start).marksAcross(doc.resolve(change.endA))
       if (marks) tr.ensureMarks(marks)
@@ -305,7 +284,7 @@ function isMarkChange(cur: Fragment, prev: Fragment) {
   if (Fragment.from(updated).eq(cur)) return {mark, type}
 }
 
-function looksLikeBackspace(old: Node, start: number, end: number, $newStart: ResolvedPos, $newEnd: ResolvedPos) {
+function looksLikeBlockJoin(old: Node, start: number, end: number, $newStart: ResolvedPos, $newEnd: ResolvedPos) {
   if (// The content must have shrunk
       end - start <= $newEnd.pos - $newStart.pos ||
       // newEnd must point directly at or after the end of the block that newStart points into
@@ -315,7 +294,7 @@ function looksLikeBackspace(old: Node, start: number, end: number, $newStart: Re
   let $start = old.resolve(start)
 
   // Handle the case where, rather than joining blocks, the change just removed an entire block
-  if (!$newStart.parent.isTextblock) {
+  if (!$newStart.parent.inlineContent) {
     let after = $start.nodeAfter
     return after != null && end == start + after.nodeSize
   }
@@ -331,6 +310,17 @@ function looksLikeBackspace(old: Node, start: number, end: number, $newStart: Re
 
   // The fragments after the join point must match
   return $newStart.parent.content.cut($newStart.parentOffset).eq($next.parent.content)
+}
+
+function looksLikeEnter(content: Node, from: number, to: number) {
+  let newTextlines = 0, newLeaves = 0
+  content.nodesBetween(from, to, (node, pos) => {
+    if (node.isTextblock && pos >= from && pos < to)
+      newTextlines++
+    else if (node.isText ? /\S/.test(node.text!.slice(Math.max(0, from - pos), Math.min(node.nodeSize, to - pos))) : node.isLeaf)
+      newLeaves++
+  })
+  return newLeaves == 0 && newTextlines == 1
 }
 
 function skipClosingAndOpening($pos: ResolvedPos, fromEnd: boolean, mayOpen: boolean) {
@@ -351,33 +341,23 @@ function skipClosingAndOpening($pos: ResolvedPos, fromEnd: boolean, mayOpen: boo
 }
 
 function findDiff(a: Fragment, b: Fragment, pos: number, preferredPos: number, preferredSide: "start" | "end") {
-  let start = a.findDiffStart(b, pos)
+  let start = a.findDiffStart(b, pos), lenA = pos + a.size, lenB = pos + b.size
   if (start == null) return null
-  let {a: endA, b: endB} = a.findDiffEnd(b, pos + a.size, pos + b.size)!
+  let {a: endA, b: endB} = a.findDiffEnd(b, lenA, lenB)!
   if (preferredSide == "end") {
     let adjust = Math.max(0, start - Math.min(endA, endB))
     preferredPos -= endA + adjust - start
   }
-  if (endA < start && a.size < b.size) {
+  if (endA < start && lenA < lenB) {
     let move = preferredPos <= start && preferredPos >= endA ? start - preferredPos : 0
     start -= move
-    if (start && start < b.size && isSurrogatePair(b.textBetween(start - 1, start + 1)))
-      start += move ? 1 : -1
     endB = start + (endB - endA)
     endA = start
   } else if (endB < start) {
     let move = preferredPos <= start && preferredPos >= endB ? start - preferredPos : 0
     start -= move
-    if (start && start < a.size && isSurrogatePair(a.textBetween(start - 1, start + 1)))
-      start += move ? 1 : -1
     endA = start + (endA - endB)
     endB = start
   }
   return {start, endA, endB}
-}
-
-function isSurrogatePair(str: string) {
-  if (str.length != 2) return false
-  let a = str.charCodeAt(0), b = str.charCodeAt(1)
-  return a >= 0xDC00 && a <= 0xDFFF && b >= 0xD800 && b <= 0xDBFF
 }

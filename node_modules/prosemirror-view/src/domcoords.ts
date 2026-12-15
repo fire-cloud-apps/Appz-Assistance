@@ -1,5 +1,6 @@
 import {EditorState} from "prosemirror-state"
-import {nodeSize, textRange, parentNode, caretFromPoint} from "./dom"
+import {nodeSize, textRange, parentNode, caretFromPoint, isElt, isText, contains,
+        domIndex, hasNodeDesc, writeSelection} from "./dom"
 import * as browser from "./browser"
 import {EditorView} from "./index"
 
@@ -29,15 +30,35 @@ function clientRect(node: HTMLElement): Rect {
           top: rect.top, bottom: rect.top + node.clientHeight * scaleY}
 }
 
+function rectNextTo(node: Node, offset: number, dir: -1 | 1): Rect | null {
+  for (;;) {
+    if (dir < 0 ? offset : offset < nodeSize(node)) {
+      if (isText(node))
+        return singleRect(textRange(node, offset + (dir < 0 ? -1 : 0), offset + (dir > 0 ? 1 : 0)), -dir)
+      let next = node.childNodes[dir < 0 ? offset - 1 : offset]
+      if (isText(next)) { node = next; offset = dir < 0 ? next.nodeValue!.length : 0 }
+      else if (isElt(next)) return singleRect(next, -dir)
+      else return null
+    } else if (hasNodeDesc(node, true) || !node.parentNode) {
+      return null
+    } else {
+      offset = domIndex(node) + (dir < 0 ? 0 : 1)
+      node = node.parentNode
+    }
+  }
+}
+
 export function scrollRectIntoView(view: EditorView, rect: Rect, startDOM: Node) {
+  // Skip empty rects with all sides at 0, for example, when the element has no CSS box (display: none)
+  if (!nonZero(rect) && rect.left == 0) return
+
   let scrollThreshold = view.someProp("scrollThreshold") || 0, scrollMargin = view.someProp("scrollMargin") || 5
   let doc = view.dom.ownerDocument
   for (let parent: Node | null = startDOM || view.dom;;) {
     if (!parent) break
-    if (parent.nodeType != 1) { parent = parentNode(parent); continue }
-    let elt = parent as HTMLElement
-    let atTop = elt == doc.body
-    let bounding = atTop ? windowRect(doc) : clientRect(elt as HTMLElement)
+    if (!isElt(parent)) { parent = parentNode(parent); continue }
+    let atTop = parent == doc.body
+    let bounding = atTop ? windowRect(doc) : clientRect(parent)
     let moveX = 0, moveY = 0
     if (rect.top < bounding.top + getSide(scrollThreshold, "top"))
       moveY = -(bounding.top - rect.top + getSide(scrollMargin, "top"))
@@ -53,16 +74,16 @@ export function scrollRectIntoView(view: EditorView, rect: Rect, startDOM: Node)
       if (atTop) {
         doc.defaultView!.scrollBy(moveX, moveY)
       } else {
-        let startX = elt.scrollLeft, startY = elt.scrollTop
-        if (moveY) elt.scrollTop += moveY
-        if (moveX) elt.scrollLeft += moveX
-        let dX = elt.scrollLeft - startX, dY = elt.scrollTop - startY
+        let startX = parent.scrollLeft, startY = parent.scrollTop
+        if (moveY) parent.scrollTop += moveY
+        if (moveX) parent.scrollLeft += moveX
+        let dX = parent.scrollLeft - startX, dY = parent.scrollTop - startY
         rect = {left: rect.left - dX, top: rect.top - dY, right: rect.right - dX, bottom: rect.bottom - dY}
       }
     }
-    let pos: string = atTop ? "fixed" : getComputedStyle(parent as HTMLElement).position
+    let pos: string = atTop ? "fixed" : getComputedStyle(parent).position
     if (/^(fixed|sticky)$/.test(pos)) break
-    parent = pos == "absolute" ? (parent as HTMLElement).offsetParent : parentNode(parent)
+    parent = pos == "absolute" ? parent.offsetParent : parentNode(parent)
   }
 }
 
@@ -81,7 +102,7 @@ export function storeScrollPos(view: EditorView): {
        y < Math.min(innerHeight, rect.bottom); y += 5) {
     let dom = view.root.elementFromPoint(x, y)
     if (!dom || dom == view.dom || !view.dom.contains(dom)) continue
-    let localRect = (dom as HTMLElement).getBoundingClientRect()
+    let localRect = dom.getBoundingClientRect()
     if (localRect.top >= startY - 20) {
       refDOM = dom as HTMLElement
       refTop = localRect.top
@@ -140,13 +161,14 @@ export function focusPreventScroll(dom: HTMLElement) {
 }
 
 function findOffsetInNode(node: HTMLElement, coords: {top: number, left: number}): {node: Node, offset: number} {
-  let closest, dxClosest = 2e8, coordsClosest: {left: number, top: number} | undefined, offset = 0
+  let closest: Text | HTMLElement | undefined
+  let dxClosest = 2e8, coordsClosest: {left: number, top: number} | undefined, offset = 0
   let rowBot = coords.top, rowTop = coords.top
-  let firstBelow: Node | undefined, coordsBelow: {left: number, top: number} | undefined
+  let firstBelow: Text | HTMLElement | undefined, coordsBelow: {left: number, top: number} | undefined
   for (let child = node.firstChild, childIndex = 0; child; child = child.nextSibling, childIndex++) {
     let rects
-    if (child.nodeType == 1) rects = (child as HTMLElement).getClientRects()
-    else if (child.nodeType == 3) rects = textRange(child as Text).getClientRects()
+    if (isElt(child)) rects = child.getClientRects()
+    else if (isText(child)) rects = textRange(child).getClientRects()
     else continue
 
     for (let i = 0; i < rects.length; i++) {
@@ -159,11 +181,11 @@ function findOffsetInNode(node: HTMLElement, coords: {top: number, left: number}
         if (dx < dxClosest) {
           closest = child
           dxClosest = dx
-          coordsClosest = dx && closest.nodeType == 3 ? {
+          coordsClosest = dx && isText(closest) ? {
             left: rect.right < coords.left ? rect.right : rect.left,
             top: coords.top
           } : coords
-          if (child.nodeType == 1 && dx)
+          if (isElt(child) && dx)
             offset = childIndex + (coords.left >= (rect.left + rect.right) / 2 ? 1 : 0)
           continue
         }
@@ -177,9 +199,9 @@ function findOffsetInNode(node: HTMLElement, coords: {top: number, left: number}
     }
   }
   if (!closest && firstBelow) { closest = firstBelow; coordsClosest = coordsBelow; dxClosest = 0 }
-  if (closest && closest.nodeType == 3) return findOffsetInText(closest as Text, coordsClosest!)
-  if (!closest || (dxClosest && closest.nodeType == 1)) return {node, offset}
-  return findOffsetInNode(closest as HTMLElement, coordsClosest!)
+  if (closest && isText(closest)) return findOffsetInText(closest, coordsClosest!)
+  if (!closest || dxClosest) return {node, offset}
+  return findOffsetInNode(closest, coordsClosest!)
 }
 
 function findOffsetInText(node: Text, coords: {top: number, left: number}) {
@@ -211,46 +233,68 @@ function targetKludge(dom: HTMLElement, coords: {top: number, left: number}) {
   return dom
 }
 
-function posFromElement(view: EditorView, elt: HTMLElement, coords: {top: number, left: number}) {
+function posFromElement(
+  view: EditorView,
+  elt: HTMLElement,
+  coords: {top: number, left: number}
+): {pos: number, affinity: -1 | 0 | 1} {
   let {node, offset} = findOffsetInNode(elt, coords), bias = -1
-  if (node.nodeType == 1 && !node.firstChild) {
-    let rect = (node as HTMLElement).getBoundingClientRect()
+  if (isElt(node) && !node.firstChild) {
+    let rect = node.getBoundingClientRect()
     bias = rect.left != rect.right && coords.left > (rect.left + rect.right) / 2 ? 1 : -1
   }
-  return view.docView.posFromDOM(node, offset, bias)
+  return {pos: view.docView.posFromDOM(node, offset, bias), affinity: affinityFromCoords(node, offset, coords)}
 }
 
-function posFromCaret(view: EditorView, node: Node, offset: number, coords: {top: number, left: number}) {
+function horizDist(x: number, rect: Rect) {
+  return x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0
+}
+
+function affinityFromCoords(node: Node, offset: number, coords: {top: number, left: number}): -1 | 0 | 1 {
+  let before = rectNextTo(node, offset, -1), after = rectNextTo(node, offset, 1)
+  if (!before) return 1
+  if (!after) return -1
+  if (before.bottom <= after.top) // Different lines
+    return coords.top > (before.bottom + after.top) / 2 ? 1 : -1
+  // Same line
+  return horizDist(coords.left, before) < horizDist(coords.left, after) ? -1 : 1
+}
+
+function posFromCaret(
+  view: EditorView,
+  node: Node,
+  offset: number,
+  coords: {top: number, left: number}
+): {pos: number, affinity: -1 | 0 | 1} | null {
   // Browser (in caretPosition/RangeFromPoint) will agressively
   // normalize towards nearby inline nodes. Since we are interested in
   // positions between block nodes too, we first walk up the hierarchy
-  // of nodes to see if there are block nodes that the coordinates
-  // fall outside of. If so, we take the position before/after that
-  // block. If not, we call `posFromDOM` on the raw node/offset.
-  let outsideBlock = -1
-  for (let cur = node, sawBlock = false;;) {
-    if (cur == view.dom) break
+  // of nodes to see if there are parent block nodes that the
+  // coordinates fall vertically outside of.
+  let outsideBlock = -1, outsideAffinity: -1 | 0 | 1 = 0
+  for (let cur = node; cur != view.dom;) {
     let desc = view.docView.nearestDesc(cur, true), rect
     if (!desc) return null
-    if (desc.dom.nodeType == 1 && (desc.node.isBlock && desc.parent || !desc.contentDOM) &&
-        // Ignore elements with zero-size bounding rectangles
-        ((rect = (desc.dom as HTMLElement).getBoundingClientRect()).width || rect.height)) {
-      if (desc.node.isBlock && desc.parent && !/^T(R|BODY|HEAD|FOOT)$/.test(desc.dom!.nodeName)) {
-        // Only apply the horizontal test to the innermost block. Vertical for any parent.
-        if (!sawBlock && rect.left > coords.left || rect.top > coords.top) outsideBlock = desc.posBefore
-        else if (!sawBlock && rect.right < coords.left || rect.bottom < coords.top) outsideBlock = desc.posAfter
-        sawBlock = true
-      }
-      if (!desc.contentDOM && outsideBlock < 0 && !desc.node.isText) {
+    // Ignore elements with zero-size bounding rectangles
+    if (isElt(desc.dom) && ((rect = desc.dom.getBoundingClientRect()).width || rect.height)) {
+      if (!desc.contentDOM && !desc.node.isText &&
+          coords.left >= rect.left && coords.left <= rect.right &&
+          coords.top >= rect.top && coords.top <= rect.bottom) {
         // If we are inside a leaf, return the side of the leaf closer to the coords
         let before = desc.node.isBlock ? coords.top < (rect.top + rect.bottom) / 2
           : coords.left < (rect.left + rect.right) / 2
-        return before ? desc.posBefore : desc.posAfter
+        return {pos: before ? desc.posBefore : desc.posAfter, affinity: before ? 1 : -1}
+      }
+      if (desc.node.isBlock && desc.parent && !/^T(R|BODY|HEAD|FOOT)$/.test(desc.dom!.nodeName) &&
+          (coords.top < rect.top || coords.top > rect.bottom)) {
+        [outsideBlock, outsideAffinity] = coords.top < rect.top ? [desc.posBefore, 1] : [desc.posAfter, -1]
       }
     }
     cur = desc.dom.parentNode!
   }
-  return outsideBlock > -1 ? outsideBlock : view.docView.posFromDOM(node, offset, -1)
+  if (outsideBlock > -1) return {pos: outsideBlock, affinity: outsideAffinity}
+  return {pos: view.docView.posFromDOM(node, offset, -1),
+          affinity: affinityFromCoords(node, offset, coords)}
 }
 
 function elementFromPoint(element: HTMLElement, coords: {top: number, left: number}, box: Rect): HTMLElement {
@@ -258,11 +302,11 @@ function elementFromPoint(element: HTMLElement, coords: {top: number, left: numb
   if (len && box.top < box.bottom) {
     for (let startI = Math.max(0, Math.min(len - 1, Math.floor(len * (coords.top - box.top) / (box.bottom - box.top)) - 2)), i = startI;;) {
       let child = element.childNodes[i]
-      if (child.nodeType == 1) {
-        let rects = (child as HTMLElement).getClientRects()
+      if (isElt(child)) {
+        let rects = child.getClientRects()
         for (let j = 0; j < rects.length; j++) {
           let rect = rects[j]
-          if (inRect(coords, rect)) return elementFromPoint(child as HTMLElement, coords, rect)
+          if (inRect(coords, rect)) return elementFromPoint(child, coords, rect)
         }
       }
       if ((i = (i + 1) % len) == startI) break
@@ -279,8 +323,8 @@ export function posAtCoords(view: EditorView, coords: {top: number, left: number
 
   let elt = ((view.root as any).elementFromPoint ? view.root : doc)
               .elementFromPoint(coords.left, coords.top) as HTMLElement
-  let pos
-  if (!elt || !view.dom.contains(elt.nodeType != 1 ? elt.parentNode : elt)) {
+  let pos: number | undefined, affinity: -1 | 0 | 1 = 0
+  if (!elt || !view.dom.contains(elt)) {
     let box = view.dom.getBoundingClientRect()
     if (!inRect(coords, box)) return null
     elt = elementFromPoint(view.dom, coords, box)
@@ -293,7 +337,7 @@ export function posAtCoords(view: EditorView, coords: {top: number, left: number
   }
   elt = targetKludge(elt, coords)
   if (node) {
-    if (browser.gecko && node.nodeType == 1) {
+    if (browser.gecko && isElt(node)) {
       // Firefox will sometimes return offsets into <input> nodes, which
       // have no actual children, from caretPositionFromPoint (#953)
       offset = Math.min(offset, node.childNodes.length)
@@ -308,27 +352,29 @@ export function posAtCoords(view: EditorView, coords: {top: number, left: number
     }
     let prev
     // When clicking above the right side of an uneditable node, Chrome will report a cursor position after that node.
-    if (browser.webkit && offset && node.nodeType == 1 && (prev = node.childNodes[offset - 1]).nodeType == 1 &&
-        (prev as HTMLElement).contentEditable == "false" && (prev as HTMLElement).getBoundingClientRect().top >= coords.top)
+    if (browser.webkit && offset && isElt(node) && isElt(prev = node.childNodes[offset - 1]) &&
+        prev.contentEditable == "false" && prev.getBoundingClientRect().top >= coords.top)
       offset--
     // Suspiciously specific kludge to work around caret*FromPoint
     // never returning a position at the end of the document
-    if (node == view.dom && offset == node.childNodes.length - 1 && node.lastChild!.nodeType == 1 &&
-        coords.top > (node.lastChild as HTMLElement).getBoundingClientRect().bottom)
+    if (node == view.dom && offset == node.childNodes.length - 1 && isElt(node.lastChild!) &&
+        coords.top > node.lastChild.getBoundingClientRect().bottom) {
       pos = view.state.doc.content.size
     // Ignore positions directly after a BR, since caret*FromPoint
     // 'round up' positions that would be more accurately placed
     // before the BR node.
-    else if (offset == 0 || node.nodeType != 1 || node.childNodes[offset - 1].nodeName != "BR")
-      pos = posFromCaret(view, node, offset, coords)
+    } else if (offset == 0 || !isElt(node) || node.childNodes[offset - 1].nodeName != "BR") {
+      let found = posFromCaret(view, node, offset, coords)
+      if (found) ({pos, affinity} = found)
+    }
   }
-  if (pos == null) pos = posFromElement(view, elt, coords)
+  if (pos == null) ({pos, affinity} = posFromElement(view, elt, coords))
 
   let desc = view.docView.nearestDesc(elt, true)
-  return {pos, inside: desc ? desc.posAtStart - desc.border : -1}
+  return {pos, inside: desc ? desc.posAtStart - desc.border : -1, affinity}
 }
 
-function nonZero(rect: DOMRect) {
+function nonZero(rect: Rect) {
   return rect.top < rect.bottom || rect.left < rect.right
 }
 
@@ -349,18 +395,18 @@ export function coordsAtPos(view: EditorView, pos: number, side: number): Rect {
   let {node, offset, atom} = view.docView.domFromPos(pos, side < 0 ? -1 : 1)
 
   let supportEmptyRange = browser.webkit || browser.gecko
-  if (node.nodeType == 3) {
+  if (isText(node)) {
     // These browsers support querying empty text ranges. Prefer that in
     // bidi context or when at the end of a node.
     if (supportEmptyRange && (BIDI.test(node.nodeValue!) || (side < 0 ? !offset : offset == node.nodeValue!.length))) {
-      let rect = singleRect(textRange(node as Text, offset, offset), side)
+      let rect = singleRect(textRange(node, offset, offset), side)
       // Firefox returns bad results (the position before the space)
       // when querying a position directly after line-broken
       // whitespace. Detect this situation and and kludge around it
       if (browser.gecko && offset && /\s/.test(node.nodeValue![offset - 1]) && offset < node.nodeValue!.length) {
-        let rectBefore = singleRect(textRange(node as Text, offset - 1, offset - 1), -1)
+        let rectBefore = singleRect(textRange(node, offset - 1, offset - 1), -1)
         if (rectBefore.top == rect.top) {
-          let rectAfter = singleRect(textRange(node as Text, offset, offset + 1), -1)
+          let rectAfter = singleRect(textRange(node, offset, offset + 1), -1)
           if (rectAfter.top != rect.top)
             return flattenV(rectAfter, rectAfter.left < rectBefore.left)
         }
@@ -372,7 +418,7 @@ export function coordsAtPos(view: EditorView, pos: number, side: number): Rect {
       else if (side >= 0 && offset == node.nodeValue!.length) { from--; takeSide = 1 }
       else if (side < 0) { from-- }
       else { to ++ }
-      return flattenV(singleRect(textRange(node as Text, from, to), takeSide), takeSide < 0)
+      return flattenV(singleRect(textRange(node, from, to), takeSide), takeSide < 0)
     }
   }
 
@@ -381,11 +427,11 @@ export function coordsAtPos(view: EditorView, pos: number, side: number): Rect {
   if (!$dom.parent.inlineContent) {
     if (atom == null && offset && (side < 0 || offset == nodeSize(node))) {
       let before = node.childNodes[offset - 1]
-      if (before.nodeType == 1) return flattenH((before as HTMLElement).getBoundingClientRect(), false)
+      if (isElt(before)) return flattenH(before.getBoundingClientRect(), false)
     }
     if (atom == null && offset < nodeSize(node)) {
       let after = node.childNodes[offset]
-      if (after.nodeType == 1) return flattenH((after as HTMLElement).getBoundingClientRect(), true)
+      if (isElt(after)) return flattenH(after.getBoundingClientRect(), true)
     }
     return flattenH((node as HTMLElement).getBoundingClientRect(), side >= 0)
   }
@@ -393,21 +439,21 @@ export function coordsAtPos(view: EditorView, pos: number, side: number): Rect {
   // Inline, not in text node (this is not Bidi-safe)
   if (atom == null && offset && (side < 0 || offset == nodeSize(node))) {
     let before = node.childNodes[offset - 1]
-    let target = before.nodeType == 3 ? textRange(before as Text, nodeSize(before) - (supportEmptyRange ? 0 : 1))
+    let target = isText(before) ? textRange(before, nodeSize(before) - (supportEmptyRange ? 0 : 1))
         // BR nodes tend to only return the rectangle before them.
         // Only use them if they are the last element in their parent
-        : before.nodeType == 1 && (before.nodeName != "BR" || !before.nextSibling) ? before : null
-    if (target) return flattenV(singleRect(target as Range | HTMLElement, 1), false)
+        : isElt(before) && (before.nodeName != "BR" || !before.nextSibling) ? before : null
+    if (target) return flattenV(singleRect(target, 1), false)
   }
   if (atom == null && offset < nodeSize(node)) {
     let after = node.childNodes[offset]
     while (after.pmViewDesc && after.pmViewDesc.ignoreForCoords) after = after.nextSibling!
-    let target = !after ? null : after.nodeType == 3 ? textRange(after as Text, 0, (supportEmptyRange ? 0 : 1))
-        : after.nodeType == 1 ? after : null
-    if (target) return flattenV(singleRect(target as Range | HTMLElement, -1), true)
+    let target = !after ? null : isText(after) ? textRange(after, 0, (supportEmptyRange ? 0 : 1))
+        : isElt(after) ? after : null
+    if (target) return flattenV(singleRect(target, -1), true)
   }
   // All else failed, just try to get a rectangle for the target node
-  return flattenV(singleRect(node.nodeType == 3 ? textRange(node as Text) : node as HTMLElement, -side), side >= 0)
+  return flattenV(singleRect(isText(node) ? textRange(node) : node as HTMLElement, -side), side >= 0)
 }
 
 function flattenV(rect: DOMRect, left: boolean) {
@@ -450,8 +496,8 @@ function endOfTextblockVertical(view: EditorView, state: EditorState, dir: "up" 
     let coords = coordsAtPos(view, $pos.pos, 1)
     for (let child = dom.firstChild; child; child = child.nextSibling) {
       let boxes
-      if (child.nodeType == 1) boxes = (child as HTMLElement).getClientRects()
-      else if (child.nodeType == 3) boxes = textRange(child as Text, 0, child.nodeValue!.length).getClientRects()
+      if (isElt(child)) boxes = child.getClientRects()
+      else if (isText(child)) boxes = textRange(child, 0, child.nodeValue!.length).getClientRects()
       else continue
       for (let i = 0; i < boxes.length; i++) {
         let box = boxes[i]
@@ -484,18 +530,14 @@ function endOfTextblockHorizontal(view: EditorView, state: EditorState, dir: "le
     // one character, and see if that moves the cursor out of the
     // textblock (or doesn't move it at all, when at the start/end of
     // the document).
-    let {focusNode: oldNode, focusOffset: oldOff, anchorNode, anchorOffset} = view.domSelectionRange()
+    let range = view.domSel.readRange()
     let oldBidiLevel = (sel as any).caretBidiLevel // Only for Firefox
     ;(sel as any).modify("move", dir, "character")
     let parentDOM = $head.depth ? view.docView.domAfterPos($head.before()) : view.dom
-    let {focusNode: newNode, focusOffset: newOff} = view.domSelectionRange()
-    let result = newNode && !parentDOM.contains(newNode.nodeType == 1 ? newNode : newNode.parentNode) ||
-        (oldNode == newNode && oldOff == newOff)
+    let {focusNode: newNode, focusOffset: newOff} = view.domSel.readRange()
+    let result = newNode && !contains(parentDOM, newNode) || (range.focusNode == newNode && range.focusOffset == newOff)
     // Restore the previous selection
-    try {
-      sel.collapse(anchorNode, anchorOffset)
-      if (oldNode && (oldNode != anchorNode || oldOff != anchorOffset) && sel.extend) sel.extend(oldNode, oldOff)
-    } catch (_) {}
+    writeSelection(sel, range)
     if (oldBidiLevel != null) (sel as any).caretBidiLevel = oldBidiLevel
     return result
   })

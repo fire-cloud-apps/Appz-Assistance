@@ -152,6 +152,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   updatePortfolio: async (portfolio) => {
@@ -166,6 +167,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   removePortfolio: async (id) => {
@@ -191,6 +193,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ sips, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   updateSIP: async (sip) => {
@@ -201,6 +204,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ sips, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   removeSIP: async (id) => {
@@ -222,6 +226,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ goals, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   updateGoal: async (goal) => {
@@ -232,6 +237,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ goals, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   removeGoal: async (id) => {
@@ -253,6 +259,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ investors, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   updateInvestor: async (investor) => {
@@ -263,6 +270,7 @@ export const useFinanceGoalStore = create<FinanceGoalState>((set, get) => ({
       set({ investors, isLoading: false })
     } catch (error) {
       set({ error: (error as Error).message, isLoading: false })
+      throw error
     }
   },
   removeInvestor: async (id) => {

@@ -14,6 +14,7 @@ This document describes the `TaskAllTasksScreen`, which provides a comprehensive
 *   **Loading State:** Displays a loading indicator while tasks are being fetched or searched.
 *   **Empty States:** Presents informative messages when no tasks are found (either generally or for a specific filter/search).
 *   **Dynamic Pagination:** Adjusts pagination based on the total number of tasks and items per page, which can be configured in user settings.
+*   **Scrollable Calendar:** The week/month calendar has its own labelled, keyboard-focusable horizontal scroll region. The full date range remains available without creating horizontal overflow on the application page.
 
 ## 2. UI Components
 

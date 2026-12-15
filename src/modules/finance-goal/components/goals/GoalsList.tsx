@@ -196,12 +196,12 @@ function GoalCard({
           </Group>
           <Group gap={4}>
             <Tooltip label="Edit">
-              <ActionIcon variant="subtle" size="sm" onClick={() => onEdit?.(goal)}>
+              <ActionIcon aria-label={`Edit ${goal.name}`} variant="subtle" size={44} onClick={() => onEdit?.(goal)}>
                 <iconify-icon icon="lucide:edit" width="14" height="14" />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Delete">
-              <ActionIcon variant="subtle" color="red" size="sm" onClick={() => onDelete?.(goal)}>
+              <ActionIcon aria-label={`Delete ${goal.name}`} variant="subtle" color="red" size={44} onClick={() => onDelete?.(goal)}>
                 <iconify-icon icon="lucide:trash-2" width="14" height="14" />
               </ActionIcon>
             </Tooltip>

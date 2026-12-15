@@ -10,6 +10,12 @@ import ts from 'typescript'
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'dayjs/plugin/relativeTime') {
+      return nextResolve(`${specifier}.js`, context)
+    }
+    if (specifier.endsWith('/MarkdownPreview')) {
+      return nextResolve(`${specifier}.tsx`, context)
+    }
     if (specifier.endsWith('.module.css')) {
       return { url: 'data:text/javascript,export default {}', shortCircuit: true }
     }
@@ -30,9 +36,23 @@ registerHooks({
 })
 
 const { MarkdownPreview, MarkdownText } = await import('../src/core/components/MarkdownPreview.tsx')
+const { MarkdownEditor } = await import('../src/core/components/MarkdownEditor.tsx')
+const { NoteListItem } = await import('../src/modules/notes/presentation/components/NoteListItem.tsx')
 const render = (component, value) => renderToStaticMarkup(
   createElement(MantineProvider, {}, createElement(component, { value })),
 )
+
+test('Note cards expose separate open and action buttons without nesting interactive controls', () => {
+  const html = renderToStaticMarkup(createElement(MantineProvider, {}, createElement(NoteListItem, {
+    note: {
+      id: 'note', title: 'Synthetic note', content: '**Preview**', tags: ['layout'],
+      isPinned: true, isFavorite: true, updatedAt: new Date().toISOString(),
+    },
+  })))
+  assert.match(html, /aria-label="Open Synthetic note"/)
+  assert.match(html, /aria-label="Actions for Synthetic note"/)
+  assert.doesNotMatch(html, /<button\b(?:(?!<\/button>)[\s\S])*<button\b/)
+})
 
 test('Markdown previews render headings, emphasis, GFM tables, tasks, and fenced code', () => {
   const html = render(MarkdownPreview, '# Heading\n\n**Bold**\n\n- [x] Done\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```js\nconst n = 1\n```')
@@ -57,4 +77,18 @@ test('Compact Markdown excerpts retain text without block or interactive element
   }))
   assert.doesNotMatch(text, /<\/?(?:h1|p|a|img|input|ul|li|strong)\b/)
   assert.equal(text.replace(/\s+/g, ' ').trim(), 'Title Bold and link Done Diagram')
+})
+
+test('Sticky Markdown inputs can start in preview with a single edit switch', () => {
+  const html = renderToStaticMarkup(createElement(MantineProvider, {}, createElement(MarkdownEditor, {
+    label: 'Note', value: '# Preview first', onChange: () => {}, defaultMode: 'preview', modeControl: 'switch',
+  })))
+  assert.match(html, /<h1>Preview first<\/h1>/)
+  assert.match(html, /aria-label="Note edit mode"/)
+  assert.doesNotMatch(html, /<textarea|type="radio"|checked=""/)
+  const existing = renderToStaticMarkup(createElement(MantineProvider, {}, createElement(MarkdownEditor, {
+    label: 'Description', value: 'Editable', onChange: () => {},
+  })))
+  assert.match(existing, /<textarea/)
+  assert.match(existing, /type="radio"/)
 })

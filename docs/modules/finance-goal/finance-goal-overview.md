@@ -4,6 +4,8 @@ This document provides an overview of the Finance Goal module, designed to help 
 
 ## Purpose
 
+Investors, portfolios, SIPs, goals, and scenario settings use the [selected storage backend](../../core/persistence.md). Failed saves keep forms open and display errors; remote outages never save silently to guest storage.
+
 The primary purpose of the Finance Goal module is to empower users to achieve their financial aspirations by providing tools for goal setting, investment tracking, and systematic investment planning (SIP). It aims to offer a clear picture of their financial progress and guide them towards their targets.
 
 ## Features
@@ -44,6 +46,8 @@ The Finance Goal module follows the layered architecture defined for the applica
 *   Users navigate through different pages (Dashboard, Portfolio, SIP, Goals, Investors) to manage their finances.
 *   Modals are used for creating, editing, and viewing details of goals, investors, portfolios, and SIPs.
 *   Interactive tables and lists display financial data.
+*   Portfolio, investor, and SIP tables use native horizontal scroll containers so every column and action remains reachable on phones and tablets. The containers have accessible names and can receive keyboard focus.
+*   Table edit/delete actions have descriptive accessible labels and 44-pixel touch targets. Portfolio pagination and filtering remain available; the portfolio header and filters reflow on narrow screens.
 
 ## Dependencies
 

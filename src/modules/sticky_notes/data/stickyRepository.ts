@@ -5,6 +5,7 @@ import { decodeAttachment, encodeAttachment, encodedAttachmentSchema, MAX_NOTE_M
 import { createProtectedPayload, openPayload, restoreProtectedPayload } from './stickyCrypto'
 import type { StickyAttachment, StickySavedView, StickyTemplate } from '../domain/stickyNote'
 import { sanitizeIconSvg } from './sanitizeIconSvg'
+import { assertStorageIdentity, useStorageState } from '../../../core/persistence/runtime'
 
 const itemSchema = z.object({ id: z.string().min(1), text: z.string(), checked: z.boolean() })
 export const stickyNoteSchema = z.object({
@@ -36,7 +37,7 @@ export async function createSticky(note: StickyNote): Promise<void> {
 }
 
 export async function saveSticky(note: StickyNote): Promise<StickyNote> {
-  return stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, async () => {
+  return stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, async (stickyDb) => {
     const current = await stickyDb.notes.get(note.id)
     if (!current || current.revision !== note.revision) throw new StickyConflictError()
     if (current.sealed || note.sealed) throw new Error('Use the protected editor to save this note.')
@@ -58,7 +59,7 @@ export async function saveSticky(note: StickyNote): Promise<StickyNote> {
 }
 
 export async function changeSticky(id: string, change: (note: StickyNote) => StickyNote): Promise<void> {
-  await stickyDb.transaction('rw', stickyDb.notes, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, async (stickyDb) => {
     const current = await stickyDb.notes.get(id)
     if (!current) throw new Error('The note no longer exists.')
     const changed = change(current)
@@ -70,7 +71,7 @@ export async function changeSticky(id: string, change: (note: StickyNote) => Sti
 }
 
 export async function permanentlyDeleteSticky(id: string): Promise<void> {
-  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async (stickyDb) => {
     const note = await stickyDb.notes.get(id)
     if (!note?.deletedAt) throw new Error('Only notes in Trash can be permanently deleted.')
     await stickyDb.versions.where('noteId').equals(id).delete()
@@ -81,7 +82,7 @@ export async function permanentlyDeleteSticky(id: string): Promise<void> {
 
 export async function cleanupStickyTrash(): Promise<void> {
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async (stickyDb) => {
     const expired = (await stickyDb.notes.toArray()).filter(note => note.deletedAt && Date.parse(note.deletedAt) <= cutoff)
     for (const note of expired) {
       await stickyDb.versions.where('noteId').equals(note.id).delete()
@@ -106,7 +107,7 @@ export async function completeReminder(id: string): Promise<void> {
 
 export async function saveAttachment(attachment: StickyAttachment): Promise<void> {
   validateAttachment(attachment)
-  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.attachments, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.attachments, async (stickyDb) => {
     const note = await stickyDb.notes.get(attachment.noteId)
     if (!note || note.deletedAt || note.sealed) throw new Error('Unlock an active note before adding attachments.')
     const existing = await stickyDb.attachments.where('noteId').equals(note.id).toArray()
@@ -140,7 +141,7 @@ export async function removeView(id: string): Promise<void> {
 export async function renameStickyLabel(previous: string, next: string): Promise<void> {
   const label = next.trim()
   if (!label || label.length > 40) throw new Error('Labels must contain between 1 and 40 characters.')
-  await stickyDb.transaction('rw', stickyDb.notes, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, async (stickyDb) => {
     const notes = await stickyDb.notes.toArray()
     const affected = notes.filter(note => !note.sealed && note.labels.includes(previous))
     for (const note of affected) {
@@ -153,7 +154,7 @@ export async function renameStickyLabel(previous: string, next: string): Promise
 }
 
 export async function deleteStickyLabel(label: string): Promise<void> {
-  await stickyDb.transaction('rw', stickyDb.notes, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, async (stickyDb) => {
     const notes = await stickyDb.notes.toArray()
     for (const note of notes.filter(entry => !entry.sealed && entry.labels.includes(label))) {
       await stickyDb.notes.put(stickyNoteSchema.parse({
@@ -165,7 +166,7 @@ export async function deleteStickyLabel(label: string): Promise<void> {
 }
 
 export async function bulkChangeSticky(ids: string[], change: 'archive' | 'trash' | 'restore'): Promise<void> {
-  await stickyDb.transaction('rw', stickyDb.notes, async () => {
+  await stickyDb.transaction('rw', stickyDb.notes, async (stickyDb) => {
     for (const id of ids) {
       const current = await stickyDb.notes.get(id)
       if (!current || current.sealed) continue
@@ -182,6 +183,7 @@ export async function bulkChangeSticky(ids: string[], change: 'archive' | 'trash
 }
 
 export async function protectSticky(id: string, password: string): Promise<void> {
+  const storageIdentity = useStorageState.getState().identity
   const [note, attachments, versions] = await Promise.all([
     stickyDb.notes.get(id),
     stickyDb.attachments.where('noteId').equals(id).toArray(),
@@ -200,7 +202,8 @@ export async function protectSticky(id: string, password: string): Promise<void>
     ? versions
     : [...versions, currentVersion]
   const sealed = await createProtectedPayload(note, password, attachments, preservedVersions)
-  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async () => {
+  assertStorageIdentity(storageIdentity)
+  await stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async (stickyDb) => {
     const current = await stickyDb.notes.get(id)
     const currentAttachments = await stickyDb.attachments.where('noteId').equals(id).toArray()
     const sameAttachments = attachments.length === currentAttachments.length && attachments.every(attachment => {
@@ -235,6 +238,7 @@ export async function saveProtectedSticky(
   attachments: StickyAttachment[],
   versions: StickyVersion[],
 ): Promise<StickyNote> {
+  const storageIdentity = useStorageState.getState().identity
   const current = await stickyDb.notes.get(note.id)
   if (!current?.sealed || current.revision !== note.revision) throw new StickyConflictError()
   for (const attachment of attachments) validateAttachment(attachment)
@@ -243,7 +247,8 @@ export async function saveProtectedSticky(
     throw new Error('Protected note attachment data is invalid or exceeds 30 MB.')
   }
   const sealed = await createProtectedPayload(note, password, attachments, versions)
-  return stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async () => {
+  assertStorageIdentity(storageIdentity)
+  return stickyDb.transaction('rw', stickyDb.notes, stickyDb.versions, stickyDb.attachments, async (stickyDb) => {
     const latest = await stickyDb.notes.get(note.id)
     if (!latest?.sealed || latest.revision !== note.revision) throw new StickyConflictError()
     const updated = stickyNoteSchema.parse({
@@ -259,7 +264,7 @@ export async function saveProtectedSticky(
 }
 
 export async function claimDueReminders(): Promise<StickyNote[]> {
-  return stickyDb.transaction('rw', stickyDb.notes, async () => {
+  return stickyDb.transaction('rw', stickyDb.notes, async (stickyDb) => {
     const now = new Date().toISOString()
     const due = (await stickyDb.notes.toArray()).filter(note =>
       !note.deletedAt && note.reminder && !note.reminder.notifiedAt && (note.reminder.snoozedUntil ?? note.reminder.dueAt) <= now)
@@ -272,7 +277,7 @@ export async function claimDueReminders(): Promise<StickyNote[]> {
 }
 
 export async function exportStickyData() {
-  const snapshot = await stickyDb.transaction('r', [stickyDb.notes, stickyDb.versions, stickyDb.attachments, stickyDb.templates, stickyDb.views], async () => ({
+  const snapshot = await stickyDb.transaction('r', [stickyDb.notes, stickyDb.versions, stickyDb.attachments, stickyDb.templates, stickyDb.views], async (stickyDb) => ({
     notes: await stickyDb.notes.toArray(),
     versions: await stickyDb.versions.toArray(),
     attachments: await stickyDb.attachments.toArray(),
@@ -307,7 +312,7 @@ export async function importStickyData(data: unknown): Promise<number> {
   if (attachments.length > 10_000 || parsed.versions.length > 100_000 || parsed.templates.length > 10_000 || parsed.views.length > 1_000) {
     throw new Error('Backup exceeds a supported item limit.')
   }
-  return stickyDb.transaction('rw', [stickyDb.notes, stickyDb.versions, stickyDb.attachments, stickyDb.templates, stickyDb.views], async () => {
+  return stickyDb.transaction('rw', [stickyDb.notes, stickyDb.versions, stickyDb.attachments, stickyDb.templates, stickyDb.views], async (stickyDb) => {
     const existing = new Set(await stickyDb.notes.toCollection().primaryKeys())
     const fresh = parsed.notes.filter(note => !existing.has(note.id))
     const freshIds = new Set(fresh.map(note => note.id))

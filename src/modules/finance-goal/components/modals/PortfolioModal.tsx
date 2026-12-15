@@ -1,3 +1,4 @@
+import { Alert } from '@mantine/core'
 import { useEffect } from 'react'
 import {
   Modal,
@@ -47,6 +48,7 @@ export function PortfolioModal({ opened, onClose, investors, initial, onSubmit }
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<PortfolioFormValues>({
     resolver: zodResolver(portfolioFormSchema),
@@ -109,14 +111,19 @@ const submitHandler = async (values: PortfolioFormValues) => {
       userId: profile?.id ?? '',
     }
 
-    await onSubmit(payload)
-    onClose()
+    try {
+      await onSubmit(payload)
+      onClose()
+    } catch (reason) {
+      setError('root', { message: reason instanceof Error ? reason.message : 'The record was not saved.' })
+    }
   }
 
   return (
     <Modal opened={opened} onClose={onClose} title={initial ? 'Edit Portfolio' : 'Add Portfolio'} size="lg">
       <form onSubmit={handleSubmit(submitHandler)}>
         <Stack gap="md">
+          {errors.root?.message && <Alert color="red" role="alert">{errors.root.message}</Alert>}
           <TextInput
             label="AMC Name"
             placeholder="e.g. ABC Mutual"

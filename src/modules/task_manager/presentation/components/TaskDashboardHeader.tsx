@@ -12,7 +12,7 @@ type TaskDashboardHeaderProps = {
 
 export function TaskDashboardHeader({ title = 'Task Manager', onNewTask }: TaskDashboardHeaderProps) {
   return (
-    <Flex justify="space-between" align="center" gap="sm">
+    <Flex justify="space-between" align="center" gap="sm" wrap="wrap">
       <Title order={2}>{title}</Title>
       <Button
         leftSection={<Icon icon="tabler:plus" width={18} />}

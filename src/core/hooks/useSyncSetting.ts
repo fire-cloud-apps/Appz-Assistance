@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
-
-const STORAGE_KEY = 'appz_sync_enabled'
+import { notifications } from '@mantine/notifications'
+import { getUserSettings, setUserSettings } from '../services/userSettingsService'
 
 const readInitialValue = () => {
   if (typeof window === 'undefined') return false
-  const stored = window.localStorage.getItem(STORAGE_KEY)
-  if (stored === null) return false
-  return stored === 'true'
+  return getUserSettings().syncEnabled
 }
 
 export function useSyncSetting() {
-  const [syncEnabled, setSyncEnabled] = useState<boolean>(readInitialValue)
+  const [syncEnabled, setValue] = useState<boolean>(readInitialValue)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    window.localStorage.setItem(STORAGE_KEY, String(syncEnabled))
-  }, [syncEnabled])
-
-  const toggleSync = useCallback(() => {
-    setSyncEnabled((prev) => !prev)
+    const refresh = () => setValue(readInitialValue())
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
   }, [])
+
+  const setSyncEnabled = useCallback(async (value: boolean) => {
+    await setUserSettings({ syncEnabled: value })
+    setValue(value)
+  }, [])
+  const toggleSync = useCallback(() => {
+    void setSyncEnabled(!syncEnabled).catch(reason => {
+      notifications.show({ color: 'red', title: 'Sync setting was not saved', message: reason instanceof Error ? reason.message : 'Storage operation failed.' })
+    })
+  }, [setSyncEnabled, syncEnabled])
 
   return {
     syncEnabled,

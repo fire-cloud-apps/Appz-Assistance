@@ -14,7 +14,7 @@
 
 .bgGlow {
   position: absolute;
-  inset: -40px -20px auto -20px;
+  inset: -40px 0 auto 0;
   height: 260px;
   background:
     radial-gradient(520px 200px at 18% 35%, rgba(45, 212, 191, 0.12), transparent 72%),

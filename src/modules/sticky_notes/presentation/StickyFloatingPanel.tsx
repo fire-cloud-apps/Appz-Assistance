@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { ActionIcon, Box, Button, Group, Paper, Stack, Text } from '@mantine/core'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useStorageLiveQuery as useLiveQuery } from '../../../core/persistence/useStorageLiveQuery'
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
 import { stickyDb } from '../data/stickyDatabase'
 import { StickyNoteIcon } from './StickyNoteIcon'
 import { MarkdownText } from '../../../core/components/MarkdownPreview'
 import classes from './StickyNotesScreen.module.css'
-
-const STORAGE_KEY = 'sticky-floating-note'
+import { scopedDeviceKey } from '../../../core/persistence/runtime'
 
 export function StickyFloatingPanel() {
+  const STORAGE_KEY = scopedDeviceKey('sticky-floating-note')
   const [noteId, setNoteId] = useState(() => localStorage.getItem(STORAGE_KEY))
   const note = useLiveQuery(() => noteId ? stickyDb.notes.get(noteId) : undefined, [noteId])
   const navigate = useNavigate()

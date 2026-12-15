@@ -46,8 +46,7 @@ The screen utilizes Mantine UI components for layout and display, along with cus
 *   **Data Mutation Hook (`useUpdateTask()`):** Handles updating a task's `status` in the database after a successful drag-and-drop operation.
 *   **Local State (`useState`):** Manages `activeTaskId` to track which task is currently being dragged, used for the `DragOverlay`.
 *   **`useMemo`:** Optimizes the creation of `tasksById` (a map for quick task lookup) and the filtering of tasks into their respective columns.
-*   **`useRef`:** Used for `scrollViewportRef` to enable horizontal auto-scrolling during drag operations and `dragMoveRafRef` to manage animation frames for scrolling.
-*   **`useSensors`:** Configures the input sensors (`PointerSensor`, `TouchSensor`) for the drag-and-drop functionality.
+*   **`useSensors`:** Configures pointer, touch, and keyboard sensors for the drag-and-drop functionality. Drag handles have a minimum 44-pixel touch target.
 
 ## 4. User Interactions
 
@@ -55,6 +54,7 @@ The screen utilizes Mantine UI components for layout and display, along with cus
 *   **Drag and Drop:** Users can click and drag any `KanbanTaskCard` to move it between `KanbanColumn`s. Releasing the card over a new column updates the task's status.
 *   **Task Selection:** Clicking on a `KanbanTaskCard` (without dragging) navigates the user to the `TaskDetailScreen` for that task.
 *   **Horizontal Scrolling:** Users can scroll horizontally to view all status columns if they extend beyond the viewport.
+*   **Keyboard Dragging:** Focus a drag handle, press Space to pick up the task, use arrow keys to move it, and press Space to drop or Escape to cancel.
 
 ## 5. Validations
 
@@ -62,7 +62,8 @@ The screen utilizes Mantine UI components for layout and display, along with cus
 *   **Empty State:** If `tasks.length` is 0, a `TaskEmptyState` component is displayed, prompting the user to create their first task.
 *   **Status Update Logic:** The `handleDragEnd` function ensures that a task's status is only updated if it's dropped into a different column than its current status.
 *   **Drag Constraints:** `PointerSensor` and `TouchSensor` are configured with `activationConstraint` to prevent accidental drags.
-*   **Auto-scrolling:** The `handleDragMove` function implements logic to automatically scroll the board horizontally when a dragged item is near the edge, improving usability for wide boards.
+*   **Auto-scrolling:** Uses `@dnd-kit`'s built-in auto-scrolling rather than calculating movement from the initial pointer event.
+*   **Cancellation:** Cancelling a drag clears the active task overlay without changing its status.
 
 ## 6. Enhancements / UX Improvements
 

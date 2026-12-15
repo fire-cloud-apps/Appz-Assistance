@@ -75,19 +75,23 @@ export function FinanceGoalSIPPage() {
             </Badge>
             <Group gap={4} align="center" wrap="nowrap">
               <ActionIcon
+                aria-label="Table view"
+                aria-pressed={viewType === 'table'}
                 variant={viewType === 'table' ? 'filled' : 'subtle'}
                 color={viewType === 'table' ? 'blue' : 'gray'}
                 onClick={() => setViewType('table')}
-                size="lg"
+                size={44}
                 radius="md"
               >
                 <iconify-icon icon="lucide:table" width="18" height="18" />
               </ActionIcon>
               <ActionIcon
+                aria-label="Card view"
+                aria-pressed={viewType === 'card'}
                 variant={viewType === 'card' ? 'filled' : 'subtle'}
                 color={viewType === 'card' ? 'blue' : 'gray'}
                 onClick={() => setViewType('card')}
-                size="lg"
+                size={44}
                 radius="md"
               >
                 <iconify-icon icon="lucide:layout-grid" width="18" height="18" />

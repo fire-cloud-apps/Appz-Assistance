@@ -19,13 +19,15 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 #root {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Break Timer Pulse Animation */
@@ -49,13 +51,6 @@ body {
   75%, 100% {
     transform: scale(2);
     opacity: 0;
-  }
-}
-
-/* Mobile-first responsive utilities */
-@media (max-width: 768px) {
-  .mantine-AppShell-main {
-    padding: var(--mantine-spacing-xs) !important;
   }
 }
 

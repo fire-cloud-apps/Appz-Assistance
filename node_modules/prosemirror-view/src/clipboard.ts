@@ -1,6 +1,7 @@
 import {Slice, Fragment, DOMParser, DOMSerializer, ResolvedPos, NodeType, Node} from "prosemirror-model"
 import * as browser from "./browser"
 import {EditorView} from "./index"
+import {isElt} from "./dom"
 
 export function serializeForClipboard(view: EditorView, slice: Slice) {
   view.someProp("transformCopied", f => { slice = f(slice!, view) })
@@ -19,7 +20,7 @@ export function serializeForClipboard(view: EditorView, slice: Slice) {
   wrap.appendChild(serializer.serializeFragment(content, {document: doc}))
 
   let firstChild = wrap.firstChild, needsWrap, wrappers = 0
-  while (firstChild && firstChild.nodeType == 1 && (needsWrap = wrapMap[firstChild.nodeName.toLowerCase()])) {
+  while (firstChild && isElt(firstChild) && (needsWrap = wrapMap[firstChild.nodeName.toLowerCase()])) {
     for (let i = needsWrap.length - 1; i >= 0; i--) {
       let wrapper = doc.createElement(needsWrap[i])
       while (wrap.firstChild) wrapper.appendChild(wrap.firstChild)
@@ -29,8 +30,8 @@ export function serializeForClipboard(view: EditorView, slice: Slice) {
     firstChild = wrap.firstChild
   }
 
-  if (firstChild && firstChild.nodeType == 1)
-    (firstChild as HTMLElement).setAttribute(
+  if (firstChild && isElt(firstChild))
+    firstChild.setAttribute(
       "data-pm-slice", `${openStart} ${openEnd}${wrappers ? ` -${wrappers}` : ""} ${JSON.stringify(context)}`)
 
   let text = view.someProp("clipboardTextSerializer", f => f(slice, view)) ||
@@ -74,7 +75,7 @@ export function parseFromClipboard(view: EditorView, text: string, html: string 
   let sliceData = contextNode && /^(\d+) (\d+)(?: -(\d+))? (.*)/.exec(contextNode.getAttribute("data-pm-slice") || "")
   if (sliceData && sliceData[3]) for (let i = +sliceData[3]; i > 0; i--) {
     let child = dom!.firstChild
-    while (child && child.nodeType != 1) child = child.nextSibling
+    while (child && !isElt(child)) child = child.nextSibling
     if (!child) break
     dom = child as HTMLElement
   }
@@ -105,7 +106,7 @@ export function parseFromClipboard(view: EditorView, text: string, html: string 
     }
   }
 
-  view.someProp("transformPasted", f => { slice = f(slice!, view, asText) })
+  view.someProp("transformPasted", f => { slice = f(slice!, view, plainText) })
   return slice
 }
 
@@ -203,9 +204,8 @@ const wrapMap: {[node: string]: string[]} = {
   th: ["table", "tbody", "tr"]
 }
 
-let _detachedDoc: Document | null = null
 function detachedDoc() {
-  return _detachedDoc || (_detachedDoc = document.implementation.createHTMLDocument("title"))
+  return document.implementation.createHTMLDocument("title")
 }
 
 let _policy: any = null
@@ -216,20 +216,35 @@ function maybeWrapTrusted(html: string): string {
   // With the require-trusted-types-for CSP, Chrome will block
   // innerHTML, even on a detached document. This wraps the string in
   // a way that makes the browser allow us to use its parser again.
-  if (!_policy)
-    _policy = trustedTypes.defaultPolicy || trustedTypes.createPolicy("ProseMirrorClipboard", {createHTML: (s: string) => s})
+  if (!_policy) {
+    if (_policy = trustedTypes.defaultPolicy)
+      try { return _policy.createHTML(html) } catch {}
+    _policy = trustedTypes.createPolicy("ProseMirrorClipboard", {createHTML: (s: string) => s})
+  }
   return _policy.createHTML(html)
 }
 
 function readHTML(html: string) {
   let metas = /^(\s*<meta [^>]*>)*/.exec(html)
   if (metas) html = html.slice(metas[0].length)
-  let elt = detachedDoc().createElement("div")
+  let doc = detachedDoc(), elt = doc.body
   let firstTag = /<([a-z][^>\s]+)/i.exec(html), wrap
   if (wrap = firstTag && wrapMap[firstTag[1].toLowerCase()])
     html = wrap.map(n => "<" + n + ">").join("") + html + wrap.map(n => "</" + n + ">").reverse().join("")
   elt.innerHTML = maybeWrapTrusted(html)
   if (wrap) for (let i = 0; i < wrap.length; i++) elt = elt.querySelector(wrap[i]) || elt
+  // Inline styles defined in the pasted content, so that parse rules pick them up
+  for (let i = 0; i < doc.styleSheets.length; i++) {
+    let style = doc.styleSheets[i]
+    for (let j = 0; j < style.rules.length; j++) {
+      let rule = style.rules[j]
+      if (rule instanceof CSSStyleRule) {
+        let matches = elt.querySelectorAll(rule.selectorText)
+        for (let k = 0; k < matches.length; k++)
+          (matches[k] as HTMLElement).style.cssText += rule.style.cssText
+      }
+    }
+  }
   return elt
 }
 
@@ -255,8 +270,12 @@ function addContext(slice: Slice, context: string) {
   let {content, openStart, openEnd} = slice
   for (let i = array.length - 2; i >= 0; i -= 2) {
     let type = schema.nodes[array[i]]
-    if (!type || type.hasRequiredAttrs()) break
-    content = Fragment.from(type.create(array[i + 1], content))
+    if (!type || type.hasRequiredAttrs() || !type.createAndFill(null, content)) break
+    try {
+      content = Fragment.from(type.create(array[i + 1], content))
+    } catch(e) {
+      break
+    }
     openStart++; openEnd++
   }
   return new Slice(content, openStart, openEnd)

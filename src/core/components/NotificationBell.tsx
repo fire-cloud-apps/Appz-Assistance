@@ -171,7 +171,7 @@ export function NotificationBell() {
       position="bottom-end"
       withArrow
       shadow="md"
-      width={320}
+      width="min(320px, calc(100vw - 32px))"
       withinPortal
       zIndex={2000}
     >

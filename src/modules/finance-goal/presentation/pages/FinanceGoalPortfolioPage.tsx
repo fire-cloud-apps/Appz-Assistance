@@ -14,6 +14,7 @@ import {
   Anchor,
   TextInput,
   Select,
+  Flex,
 } from '@mantine/core'
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { usePortfolio, useInvestor } from '../hooks'
@@ -195,12 +196,12 @@ export function FinanceGoalPortfolioPage() {
   return (
     <Box>
       <Stack gap="lg">
-        <Group justify="space-between" align="center" wrap="nowrap">
+        <Flex direction={{ base: 'column', xl: 'row' }} justify="space-between" align={{ base: 'stretch', xl: 'center' }} gap="md">
           <div style={{ flex: 1, minWidth: 0 }}>
             <Title order={2}>Portfolio Value</Title>
             <Text c="dimmed">Track mutual fund holdings and performance.</Text>
           </div>
-          <Stack gap={6} align="flex-end">
+          <Stack gap={6}>
             <Group gap="sm">
               <Badge variant="light" color="blue">
                 Total: {total}
@@ -224,7 +225,7 @@ export function FinanceGoalPortfolioPage() {
               <Button leftSection={<StatusIcon icon="lucide:plus" size={14} />} onClick={handleCreate}>
                 Add Portfolio
               </Button>
-            </Group>
+                </Group>
             <Text size="sm" c="dimmed">
               Import portfolio data from JSON or Excel (.xlsx) files. Export your data as JSON for backup.{' '}
               <Anchor
@@ -236,21 +237,23 @@ export function FinanceGoalPortfolioPage() {
               </Anchor>
             </Text>
           </Stack>
-        </Group>
+        </Flex>
 
         <Group gap="md">
           <TextInput
             placeholder="Search by Scheme Name"
             value={searchValue}
             onChange={(e) => handleSearch(e.target.value)}
-            style={{ flex: 1, maxWidth: 300 }}
+            w={{ base: '100%', sm: 300 }}
+            aria-label="Search portfolio schemes"
           />
           <Select
             placeholder="Filter by Investor"
             data={[{ value: '', label: 'All Investors' }, ...investorOptions]}
             value={filters.investorId || ''}
             onChange={(value) => handleInvestorChange(value || null)}
-            style={{ width: 200 }}
+            w={{ base: '100%', sm: 200 }}
+            aria-label="Filter portfolios by investor"
             clearable
           />
           <Select
@@ -258,7 +261,8 @@ export function FinanceGoalPortfolioPage() {
             data={[{ value: '', label: 'All AMCs' }, ...amcOptions]}
             value={filters.amcName || ''}
             onChange={(value) => handleAmcChange(value || null)}
-            style={{ width: 200 }}
+            w={{ base: '100%', sm: 200 }}
+            aria-label="Filter portfolios by AMC"
             clearable
           />
           {hasActiveFilters && (

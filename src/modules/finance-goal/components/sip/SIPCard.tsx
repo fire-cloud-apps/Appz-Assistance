@@ -85,12 +85,12 @@ function SIPCardItem({ sip, portfolios, onEdit, onDelete }: { sip: SIP; portfoli
           </Badge>
           <Group gap="xs">
             <Tooltip label="Edit">
-              <ActionIcon variant="light" color="blue" onClick={() => onEdit?.(sip)}>
+              <ActionIcon aria-label={`Edit ${sip.name}`} size={44} variant="light" color="blue" onClick={() => onEdit?.(sip)}>
                 <iconify-icon icon="lucide:edit" width="16" height="16" />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Delete">
-              <ActionIcon variant="light" color="red" onClick={() => onDelete?.(sip)}>
+              <ActionIcon aria-label={`Delete ${sip.name}`} size={44} variant="light" color="red" onClick={() => onDelete?.(sip)}>
                 <iconify-icon icon="lucide:trash-2" width="16" height="16" />
               </ActionIcon>
             </Tooltip>

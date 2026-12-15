@@ -57,7 +57,7 @@ Matching tests run with `node --test tests/globalSearch.test.mjs` on a Node vers
 
 ### 5. Markdown editing and display
 
-*   `MarkdownEditor` provides controlled Mantine **Edit** and **Preview** modes. Switching modes does not change the source or save a rendered copy.
+*   `MarkdownEditor` provides controlled Mantine **Edit** and **Preview** modes. It defaults to editing with a segmented control; use `defaultMode="preview"` and `modeControl="switch"` for a preview-first Edit switch. Switching modes does not change the source or save a rendered copy.
 *   `MarkdownPreview` renders headings, emphasis, links, lists, GFM tables and task lists, blockquotes, and fenced code. Styling follows Mantine's theme; existing plain-text line breaks remain visible.
 *   `MarkdownText` produces non-interactive text excerpts for cards and lists without exposing Markdown formatting syntax.
 *   Note bodies, folder descriptions, task/subtask descriptions, task activity notes, and financial goal descriptions use these shared components. Titles and structured checklist items remain plain text.

@@ -20,7 +20,8 @@ export function SIPTable({ sips, portfolios, onEdit, onDelete }: SIPTableProps) 
 
   return (
     <Card withBorder radius="md" padding="lg">
-      <Table striped highlightOnHover withTableBorder withColumnBorders>
+      <Table.ScrollContainer minWidth={700} type="native" role="region" aria-label="SIP table, scroll horizontally for more columns" tabIndex={0}>
+      <Table aria-label="Systematic investment plans" striped highlightOnHover withTableBorder withColumnBorders>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>SIP Name</Table.Th>
@@ -66,12 +67,12 @@ export function SIPTable({ sips, portfolios, onEdit, onDelete }: SIPTableProps) 
                 <Table.Td>
                   <Group gap={6}>
                     <Tooltip label="Edit">
-                      <ActionIcon variant="subtle" onClick={() => onEdit?.(sip)}>
+                      <ActionIcon aria-label={`Edit ${sip.name}`} size={44} variant="subtle" onClick={() => onEdit?.(sip)}>
                         <iconify-icon icon="lucide:edit" width="16" height="16" />
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label="Delete">
-                      <ActionIcon variant="subtle" color="red" onClick={() => onDelete?.(sip)}>
+                      <ActionIcon aria-label={`Delete ${sip.name}`} size={44} variant="subtle" color="red" onClick={() => onDelete?.(sip)}>
                         <iconify-icon icon="lucide:trash-2" width="16" height="16" />
                       </ActionIcon>
                     </Tooltip>
@@ -82,6 +83,7 @@ export function SIPTable({ sips, portfolios, onEdit, onDelete }: SIPTableProps) 
           )}
         </Table.Tbody>
       </Table>
+      </Table.ScrollContainer>
     </Card>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useStorageLiveQuery as useLiveQuery } from '../../../core/persistence/useStorageLiveQuery'
 import { useNavigate } from 'react-router-dom'
 import { ActionIcon, Alert, Button, Checkbox, Group, Modal, Select, Stack, TagsInput, Text, TextInput } from '@mantine/core'
 import { MarkdownEditor } from '../../../core/components/MarkdownEditor'
@@ -10,6 +10,7 @@ import { saveProtectedSticky, saveSticky, stickyNoteSchema } from '../data/stick
 import type { StickyAttachment, StickyColor, StickyNote, StickyRepeat, StickyVersion } from '../domain/stickyNote'
 import { IconifyPicker } from './IconifyPicker'
 import { StickyMediaPanel } from './StickyMediaPanel'
+import { scopedDeviceKey, useStorageState } from '../../../core/persistence/runtime'
 
 const colors = ['default', 'red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'violet', 'pink']
 
@@ -26,11 +27,12 @@ interface ProtectedContext {
 }
 
 export function StickyEditor({ initial, onClose, protectedContext }: { initial: StickyNote; onClose: () => void; protectedContext?: ProtectedContext }) {
+  const remoteStorage = useStorageState(state => state.status === 'remote')
   const navigate = useNavigate()
   const [draft, setDraft] = useState(initial)
   const [storedDraft] = useState((): { note: StickyNote | null; error: string } => {
     try {
-      const backup = sessionStorage.getItem(`sticky-draft:${initial.id}`)
+      const backup = sessionStorage.getItem(scopedDeviceKey(`sticky-draft:${initial.id}`))
       if (protectedContext) return { note: null, error: 'Protected note drafts stay encrypted at rest; unsaved recovery is disabled while unlocked.' }
       return { note: backup ? stickyNoteSchema.parse(JSON.parse(backup)) : null, error: '' }
     } catch (reason) {
@@ -60,12 +62,12 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
   const backup = useCallback((note: StickyNote | null) => {
     try {
       if (protectedContext) {
-        sessionStorage.removeItem(`sticky-draft:${initial.id}`)
+        sessionStorage.removeItem(scopedDeviceKey(`sticky-draft:${initial.id}`))
         if (mounted.current) setBackupWarning('Protected note drafts stay encrypted at rest; unsaved recovery is disabled while unlocked.')
         return
       }
-      if (note) sessionStorage.setItem(`sticky-draft:${initial.id}`, JSON.stringify(note))
-      else sessionStorage.removeItem(`sticky-draft:${initial.id}`)
+      if (note) sessionStorage.setItem(scopedDeviceKey(`sticky-draft:${initial.id}`), JSON.stringify(note))
+      else sessionStorage.removeItem(scopedDeviceKey(`sticky-draft:${initial.id}`))
       if (mounted.current) setBackupWarning('')
     } catch (reason) {
       console.error('Could not store the sticky note draft:', reason)
@@ -213,7 +215,7 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
           </Alert>}
           <TextInput label="Title" disabled={!!recovered} value={draft.title} onChange={event => edit(note => ({ ...note, title: event.currentTarget.value }))} />
           {draft.items === null ? (
-            <MarkdownEditor label="Note" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={text => edit(note => ({ ...note, text }))} />
+            <MarkdownEditor label="Note" defaultMode="preview" modeControl="switch" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={text => edit(note => ({ ...note, text }))} />
           ) : (
             <Stack gap="xs">
               <Text size="sm" fw={500}>Checklist</Text>
@@ -295,7 +297,7 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
           </Stack>}
           <Group justify="space-between">
             <Text size="xs" c={status === 'error' ? 'red' : 'dimmed'} aria-live="polite">
-              {status === 'saved' ? 'Saved locally' : status === 'saving' ? 'Saving...' : status === 'dirty' ? 'Unsaved changes' : 'Save failed'}
+              {status === 'saved' ? remoteStorage ? 'Saved to QuillDB' : 'Saved locally' : status === 'saving' ? 'Saving...' : status === 'dirty' ? 'Unsaved changes' : 'Save failed'}
             </Text>
             <Group gap="xs">
               <Button variant="subtle" disabled={!!recovered} onClick={() => setHistoryOpen(true)}>History</Button>

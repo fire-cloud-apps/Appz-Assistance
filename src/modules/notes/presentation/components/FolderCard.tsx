@@ -34,7 +34,7 @@ export function FolderCard({
     >
       <Group justify="space-between">
         <Group>
-          <ActionIcon variant="light" size="lg" color={folder.color || 'blue'}>
+          <ActionIcon variant="light" size="lg" color={folder.color || 'blue'} aria-label={`Open ${folder.name}`} title={`Open ${folder.name}`}>
             <Icon icon="tabler:folder" width={20} />
           </ActionIcon>
           <Stack gap={0}>
@@ -47,6 +47,7 @@ export function FolderCard({
             <ActionIcon
               variant="subtle"
               aria-label={`Actions for ${folder.name}`}
+              title={`Actions for ${folder.name}`}
               onClick={(e) => e.stopPropagation()}
             >
               <Icon icon="tabler:dots-vertical" width={18} />

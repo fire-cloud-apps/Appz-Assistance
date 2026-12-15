@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie'
 import { Task } from '../../modules/task_manager/data/models'
 import { TaskActivity } from './taskActivity'
+import { createStorageDatabase } from '../persistence/storage'
 
 export class TaskManagerDatabase extends Dexie {
   tasks!: Table<Task>
@@ -138,4 +139,14 @@ export class TaskManagerDatabase extends Dexie {
   }
 }
 
-export const taskManagerDb = new TaskManagerDatabase()
+export const localTaskManagerDb = new TaskManagerDatabase()
+export const taskManagerDb = createStorageDatabase<{ tasks: Task; taskActivities: TaskActivity }>(localTaskManagerDb, {
+  tasks: { name: 'Tasks', fields: {
+    id: 'text', parentTaskId: 'text', taskLevel: 'integer', title: 'text', description: 'text',
+    status: 'text', priority: 'text', dueDate: 'text', dueTime: 'text', createdAt: 'text', updatedAt: 'text',
+    isDeleted: 'boolean', isArchived: 'boolean', archivedAt: 'text', completedAt: 'text', isRecurring: 'boolean',
+    recurrencePattern: 'json', recurrenceEndDate: 'text', parentRecurrenceId: 'text', recurrenceInstanceId: 'text',
+    sync: 'boolean', userId: 'text',
+  } },
+  taskActivities: { name: 'TaskActivities', fields: { id: 'text', taskId: 'text', activity: 'text', notes: 'text', createdAt: 'text' } },
+})

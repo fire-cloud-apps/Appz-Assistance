@@ -4,6 +4,8 @@ This document outlines the strategies and best practices for managing state with
 
 ## Global State Management
 
+The persistence runtime selects guest or QuillDB storage before module routes mount. Storage identity changes reset React Query caches and module stores; confirmed writes invalidate remote views. Preference saves are asynchronous and acknowledge remote writes before updating settings UI. Remote mode never uses an offline local fallback. See [persistence](./persistence.md).
+
 The application primarily uses [Zustand](https://zustand-demo.pmnd.rs/) for managing global application state. Zustand is chosen for its simplicity, small bundle size, and performance.
 
 ### Principles for Global State
@@ -38,6 +40,7 @@ For state that is specific to a particular module or a component tree, the follo
 *   `useMutation` for creating, updating, or deleting data.
 *   Query keys are used to uniquely identify and manage cached data.
 *   Query invalidation is used to refetch data when underlying data changes.
+*   Current queries and mutations use local repositories, so the shared client uses `networkMode: 'always'` to keep IndexedDB reads and writes available offline. Network-backed operations must explicitly choose an appropriate network mode and handle connectivity errors.
 
 ### 2. Local Component State
 

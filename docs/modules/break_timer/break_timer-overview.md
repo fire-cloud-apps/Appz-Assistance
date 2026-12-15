@@ -4,6 +4,8 @@ This document provides an overview of the Break Timer module, which is designed 
 
 ## Purpose
 
+Break settings and persisted in-app notifications use the [selected storage backend](../../core/persistence.md). Browser permission and running timer state remain device-local.
+
 The primary purpose of the Break Timer module is to promote user well-being and productivity by encouraging regular breaks. It provides a customizable timer and notification system to remind users to take short breaks during their work sessions.
 
 ## Features

@@ -2,6 +2,7 @@ import { taskManagerDb } from '../database/taskManagerDatabase'
 import { notesDb } from '../../modules/notes/data/datasources/notesDatabase'
 import { financeDb } from '../../modules/finance-goal/data/datasources/FinanceGoalDatabase'
 import { exportStickyData, importStickyData } from '../../modules/sticky_notes/data/stickyRepository'
+import { activeClient } from '../persistence/runtime'
 
 export type ExportModule = 'tasks' | 'stickyNotes' | 'notes' | 'financeGoals'
 
@@ -126,7 +127,7 @@ async function importTasks(data: TaskExportData): Promise<{ success: boolean; me
 
   let importedCount = 0
   
-  await taskManagerDb.transaction('rw', taskManagerDb.tasks, taskManagerDb.taskActivities, async () => {
+  await taskManagerDb.transaction('rw', taskManagerDb.tasks, taskManagerDb.taskActivities, async (taskManagerDb) => {
     for (const task of data.tasks) {
       try {
         const existingTask = await taskManagerDb.tasks.get((task as { id: string }).id)
@@ -135,6 +136,7 @@ async function importTasks(data: TaskExportData): Promise<{ success: boolean; me
           importedCount++
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import task:', e)
       }
     }
@@ -147,6 +149,7 @@ async function importTasks(data: TaskExportData): Promise<{ success: boolean; me
             await taskManagerDb.taskActivities.add(activity as never)
           }
         } catch (e) {
+          if (activeClient()) throw e
           console.warn('Failed to import task activity:', e)
         }
       }
@@ -163,7 +166,7 @@ async function importNotes(data: NoteExportData): Promise<{ success: boolean; me
 
   let importedCount = 0
   
-  await notesDb.transaction('rw', notesDb.notes, notesDb.folders, async () => {
+  await notesDb.transaction('rw', notesDb.notes, notesDb.folders, async (notesDb) => {
     for (const folder of data.folders) {
       try {
         const existingFolder = await notesDb.folders.get((folder as { id: string }).id)
@@ -171,6 +174,7 @@ async function importNotes(data: NoteExportData): Promise<{ success: boolean; me
           await notesDb.folders.add(folder as never)
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import folder:', e)
       }
     }
@@ -183,6 +187,7 @@ async function importNotes(data: NoteExportData): Promise<{ success: boolean; me
           importedCount++
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import note:', e)
       }
     }
@@ -198,7 +203,7 @@ async function importFinanceGoals(data: FinanceGoalsExportData): Promise<{ succe
 
   let importedCount = 0
 
-  await financeDb.transaction('rw', financeDb.investors, financeDb.portfolios, financeDb.sip, financeDb.goals, async () => {
+  await financeDb.transaction('rw', financeDb.investors, financeDb.portfolios, financeDb.sip, financeDb.goals, async (financeDb) => {
     for (const investor of data.investors) {
       try {
         const existingInvestor = await financeDb.investors.get((investor as { id: string }).id)
@@ -206,6 +211,7 @@ async function importFinanceGoals(data: FinanceGoalsExportData): Promise<{ succe
           await financeDb.investors.add(investor as never)
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import investor:', e)
       }
     }
@@ -218,6 +224,7 @@ async function importFinanceGoals(data: FinanceGoalsExportData): Promise<{ succe
           importedCount++
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import portfolio:', e)
       }
     }
@@ -229,6 +236,7 @@ async function importFinanceGoals(data: FinanceGoalsExportData): Promise<{ succe
           await financeDb.sip.add(sip as never)
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import SIP:', e)
       }
     }
@@ -240,6 +248,7 @@ async function importFinanceGoals(data: FinanceGoalsExportData): Promise<{ succe
           await financeDb.goals.add(goal as never)
         }
       } catch (e) {
+        if (activeClient()) throw e
         console.warn('Failed to import goal:', e)
       }
     }
