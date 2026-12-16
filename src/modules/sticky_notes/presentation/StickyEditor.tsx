@@ -8,7 +8,7 @@ import { notifications } from '@mantine/notifications'
 import { stickyDb } from '../data/stickyDatabase'
 import { saveProtectedSticky, saveSticky, stickyNoteSchema } from '../data/stickyRepository'
 import type { StickyAttachment, StickyColor, StickyNote, StickyRepeat, StickyVersion } from '../domain/stickyNote'
-import { IconifyPicker } from './IconifyPicker'
+import { IconifyPicker } from '../../../core/components/IconifyPicker'
 import { StickyMediaPanel } from './StickyMediaPanel'
 import { scopedDeviceKey, useStorageState } from '../../../core/persistence/runtime'
 
@@ -215,7 +215,7 @@ export function StickyEditor({ initial, onClose, protectedContext }: { initial: 
           </Alert>}
           <TextInput label="Title" disabled={!!recovered} value={draft.title} onChange={event => edit(note => ({ ...note, title: event.currentTarget.value }))} />
           {draft.items === null ? (
-            <MarkdownEditor label="Note" defaultMode="preview" modeControl="switch" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={text => edit(note => ({ ...note, text }))} />
+            <MarkdownEditor label="Note" defaultMode="preview" disabled={!!recovered} autosize minRows={5} value={draft.text} onChange={text => edit(note => ({ ...note, text }))} />
           ) : (
             <Stack gap="xs">
               <Text size="sm" fw={500}>Checklist</Text>

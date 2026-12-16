@@ -8,8 +8,12 @@ export interface TableDefinition {
   name: string
   key?: string
   fields: Record<string, FieldType>
+  additiveFields?: string[]
 }
 const rowSchema = z.record(z.string(), z.unknown())
+const catalogSchema = z.object({ tables: z.array(z.object({
+  name: z.string(), columns: z.array(z.object({ name: z.string(), type: z.string(), nullable: z.boolean().optional() })),
+})) })
 const definitions = new Map<string, TableDefinition>()
 const localTables = new Map<string, Table<object, string>>()
 const chunksDefinition: TableDefinition = { name: 'AppZChunks', fields: { id: 'text', data: 'text' } }
@@ -71,10 +75,25 @@ function decode<T extends object>(definition: TableDefinition, row: Record<strin
 
 export async function initializeSchema(client: QuillClient) {
   const result = await client.batch([{ op: 'catalog' }], undefined, true)
-  const catalog = z.object({ tables: z.array(z.object({
-    name: z.string(), columns: z.array(z.object({ name: z.string(), type: z.string() })),
-  })) }).parse(result[0].value)
-  for (const definition of [...definitions.values(), chunksDefinition]) {
+  const catalog = catalogSchema.parse(result[0].value)
+  const tables = [...definitions.values(), chunksDefinition]
+  for (const definition of tables) {
+    const existing = catalog.tables.find(table => table.name === definition.name)
+    if (!existing) continue
+    for (const [name, type] of Object.entries(definition.fields)) {
+      const column = existing.columns.find(item => item.name === name)
+      const expected = type === 'boolean' ? 'integer' : type
+      if ((!column && !definition.additiveFields?.includes(name)) ||
+          (column && (column.type.toLowerCase() !== expected || (definition.additiveFields?.includes(name) && column.nullable !== true)))) {
+        throw new Error(`Incompatible ${definition.name} schema. No data was changed; ask the workspace administrator to migrate it.`)
+      }
+    }
+    if (!existing.columns.some(item => item.name === '_present' && item.type.toLowerCase() === 'json') ||
+        !existing.columns.some(item => item.name === '_chunks' && item.type.toLowerCase() === 'json')) {
+      throw new Error(`Incompatible ${definition.name} schema. No data was changed; ask the workspace administrator to migrate it.`)
+    }
+  }
+  for (const definition of tables) {
     const columns = [
       ...Object.entries(definition.fields).map(([name, type]) => ({
         name, type: type === 'boolean' ? 'integer' : type, nullable: name !== keyOf(definition),
@@ -84,8 +103,16 @@ export async function initializeSchema(client: QuillClient) {
     ]
     const existing = catalog.tables.find(table => table.name === definition.name)
     if (existing) {
-      if (columns.some(column => !existing.columns.some(item => item.name === column.name && item.type.toLowerCase() === column.type))) {
-        throw new Error(`Incompatible ${definition.name} schema. No data was changed; ask the workspace administrator to migrate it.`)
+      for (const column of columns.filter(item => definition.additiveFields?.includes(item.name) &&
+          !existing.columns.some(existingColumn => existingColumn.name === item.name))) {
+        try {
+          await client.batch([{ op: 'addColumn', table: definition.name, column }])
+        } catch (reason) {
+          const refreshed = await client.batch([{ op: 'catalog' }], undefined, true)
+          const latest = catalogSchema.parse(refreshed[0].value)
+          const added = latest.tables.find(table => table.name === definition.name)?.columns.find(item => item.name === column.name)
+          if (!added || added.type.toLowerCase() !== column.type || added.nullable !== true) throw reason
+        }
       }
     } else {
       await client.batch([{ op: 'createTable', table: {

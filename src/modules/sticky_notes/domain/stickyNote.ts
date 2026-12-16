@@ -1,3 +1,5 @@
+import type { StoredIconData } from '../../../core/components/StoredIcon'
+
 export type StickyColor = 'default' | 'red' | 'orange' | 'yellow' | 'green' | 'cyan' | 'blue' | 'violet' | 'pink'
 export type StickyRepeat = 'none' | 'daily' | 'weekly' | 'monthly'
 
@@ -36,10 +38,7 @@ export interface StickyNote {
   sealed?: SealedNote | null
 }
 
-export interface StickyIcon {
-  name: string
-  svg: string
-}
+export type StickyIcon = StoredIconData
 
 export interface StickyLink {
   kind: 'sticky' | 'task' | 'note'

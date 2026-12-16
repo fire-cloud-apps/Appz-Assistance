@@ -2,6 +2,7 @@
  * Application routes configuration
  * Route: /
  */
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { MainLayout } from '../core/services/MainLayout'
 import { TaskDashboardScreen } from '../modules/task_manager/presentation/screens/TaskDashboardScreen'
@@ -23,13 +24,15 @@ import { ProfileScreen } from '../core/services/ProfileScreen'
 import { NotificationsScreen } from '../core/screens/NotificationsScreen'
 import { BreakTimerSettingsScreen } from '../modules/break_timer/presentation/screens/BreakTimerSettingsScreen' // New import
 import { HomeScreen } from '../core/screens/HomeScreen'
-import {
-  FinanceGoalDashboardPage,
-  FinanceGoalPortfolioPage,
-  FinanceGoalSIPPage,
-  FinanceGoalGoalsPage,
-  FinanceGoalInvestorsPage,
-} from '../modules/finance-goal/presentation/pages'
+import { FinanceGoalDashboardPage } from '../modules/finance-goal/presentation/pages/FinanceGoalDashboardPage'
+import { FinanceGoalSIPPage } from '../modules/finance-goal/presentation/pages/FinanceGoalSIPPage'
+import { FinanceGoalGoalsPage } from '../modules/finance-goal/presentation/pages/FinanceGoalGoalsPage'
+import { FinanceGoalInvestorsPage } from '../modules/finance-goal/presentation/pages/FinanceGoalInvestorsPage'
+
+const FinanceGoalPortfolioPage = lazy(() =>
+  import('../modules/finance-goal/presentation/pages/FinanceGoalPortfolioPage')
+    .then(({ FinanceGoalPortfolioPage }) => ({ default: FinanceGoalPortfolioPage }))
+)
 
 const hasAuthCallbackParams = () => {
   if (typeof window === 'undefined') return false
@@ -164,7 +167,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'finance/portfolio',
-        element: <FinanceGoalPortfolioPage />,
+        element: (
+          <Suspense fallback={<div role="status">Loading portfolio...</div>}>
+            <FinanceGoalPortfolioPage />
+          </Suspense>
+        ),
       },
       {
         path: 'finance/sip',

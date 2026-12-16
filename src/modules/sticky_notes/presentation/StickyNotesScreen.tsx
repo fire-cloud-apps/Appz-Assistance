@@ -11,7 +11,7 @@ import { newStickyNote, noteText, type StickyNote, type StickyTemplate } from '.
 import { StickyEditor } from './StickyEditor'
 import classes from './StickyNotesScreen.module.css'
 import { convertStickyToTask, promoteStickyToNotes } from '../data/appIntegration'
-import { StickyNoteIcon } from './StickyNoteIcon'
+import { StoredIcon } from '../../../core/components/StoredIcon'
 import { MarkdownText } from '../../../core/components/MarkdownPreview'
 import { folderRepository } from '../../notes/data/repositories'
 
@@ -56,13 +56,13 @@ function NoteCard({
   }
   return (
     <Card withBorder className={classes.card} data-color={note.color} p="md">
-      {note.icon && <StickyNoteIcon icon={note.icon} size={160} className={classes.backgroundIcon} />}
+      {note.icon && <StoredIcon icon={note.icon} size={160} className={classes.backgroundIcon} />}
       {!trash && <UnstyledButton className={classes.cardOpen} onClick={open} aria-label={`Open ${note.title || 'untitled note'}`} aria-describedby={note.items?.length ? `sticky-checklist-${note.id}` : undefined} />}
       <Stack gap="xs" className={classes.cardContent}>
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             {!trash && <Box className={classes.cardActions}><Checkbox aria-label={`Select ${note.title || 'untitled note'}`} disabled={!!note.sealed} checked={selected} onChange={onSelect} /></Box>}
-            {note.icon && <StickyNoteIcon icon={note.icon} />}
+            {note.icon && <StoredIcon icon={note.icon} />}
             <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>{note.title || 'Untitled note'}</Text>
           </Group>
           {!trash && !note.sealed && <ActionIcon className={classes.cardActions} variant="subtle" aria-label={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => update(current => ({ ...current, pinned: !current.pinned }))}><Icon icon={note.pinned ? 'lucide:pin-off' : 'lucide:pin'} /></ActionIcon>}

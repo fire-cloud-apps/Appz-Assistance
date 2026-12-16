@@ -4,7 +4,7 @@ import { useStorageLiveQuery as useLiveQuery } from '../../../core/persistence/u
 import { Icon } from '@iconify/react'
 import { useNavigate } from 'react-router-dom'
 import { stickyDb } from '../data/stickyDatabase'
-import { StickyNoteIcon } from './StickyNoteIcon'
+import { StoredIcon } from '../../../core/components/StoredIcon'
 import { MarkdownText } from '../../../core/components/MarkdownPreview'
 import classes from './StickyNotesScreen.module.css'
 import { scopedDeviceKey } from '../../../core/persistence/runtime'
@@ -36,7 +36,7 @@ export function StickyFloatingPanel() {
       position: 'fixed', right: 20, bottom: 20, width: 'min(320px, calc(100vw - 40px))',
       zIndex: 300, backgroundColor: 'var(--mantine-color-body)',
     }}>
-      {note.icon && <StickyNoteIcon icon={note.icon} size={44} className={`${classes.backgroundIcon} ${classes.floatingIcon}`} />}
+      {note.icon && <StoredIcon icon={note.icon} size={44} className={`${classes.backgroundIcon} ${classes.floatingIcon}`} />}
       <Stack gap="xs" className={classes.cardContent}>
         <Group justify="space-between" wrap="nowrap">
           <Text fw={600} lineClamp={1}>{note.title || 'Untitled note'}</Text>

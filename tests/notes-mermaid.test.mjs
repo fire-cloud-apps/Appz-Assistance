@@ -58,7 +58,7 @@ test('Notes render, edit, copy and restore Mermaid diagrams in both themes', {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await fullEditor.locator('iframe[title="Mermaid diagram"]').waitFor({ timeout: 30000 })
     assert.match(await fullEditor.locator('pre').innerText(), /messageBackend/)
-    await page.getByText('Preview', { exact: true }).click()
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     await fullEditor.locator('iframe[title="Mermaid diagram"]').waitFor()
     const lightDiagram = await fullEditor.locator('iframe').getAttribute('srcdoc')
     const lightFill = await fullEditor.locator('iframe').contentFrame().locator('.node rect').first().evaluate(element => getComputedStyle(element).fill)
@@ -75,7 +75,7 @@ test('Notes render, edit, copy and restore Mermaid diagrams in both themes', {
     assert.match(await fullEditor.locator('iframe').getAttribute('srcdoc'), /messageClient/)
     const darkFill = await fullEditor.locator('iframe').contentFrame().locator('.node rect').first().evaluate(element => getComputedStyle(element).fill)
     assert.notEqual(darkFill, lightFill)
-    await page.getByText('Edit', { exact: true }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     const code = fullEditor.locator('pre code')
     const replaceSource = async value => {
       await code.click()

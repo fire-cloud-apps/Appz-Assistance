@@ -5,12 +5,15 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useNoteById, useUpdateNote, useCreateNote, useFolderById } from '../hooks/useNoteQueries'
 import { Note } from '../../data/models/Note'
 import { NoteEditor } from '../components/NoteEditor'
+import { IconifyPicker } from '../../../../core/components/IconifyPicker'
+import type { StoredIconData } from '../../../../core/components/StoredIcon'
 import { useDebouncedAutosave } from '../hooks/useDebouncedAutosave'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
 import dayjs from 'dayjs'
 
 interface NoteData {
   title: string
+  icon: StoredIconData | null
   content: string
   contentHtml: string
   tags: string[]
@@ -31,6 +34,7 @@ function NotesEditorScreenContent() {
   const { profile } = useAuthUser()
   
   const [title, setTitle] = useState('')
+  const [icon, setIcon] = useState<StoredIconData | null>(null)
   const [content, setContent] = useState('')
   const [contentHtml, setContentHtml] = useState('')
   const [tags, setTags] = useState<string[]>([])
@@ -49,6 +53,7 @@ function NotesEditorScreenContent() {
     if (initialLoadComplete) return
     if (existingNote) {
       setTitle(existingNote.title)
+      setIcon(existingNote.icon ?? null)
       setContent(existingNote.content)
       setContentHtml(existingNote.contentHtml || '')
       setTags(existingNote.tags || [])
@@ -62,6 +67,7 @@ function NotesEditorScreenContent() {
 
   const noteData: NoteData = {
     title,
+    icon,
     content,
     contentHtml,
     tags,
@@ -79,6 +85,7 @@ function NotesEditorScreenContent() {
           id: crypto.randomUUID(),
           folderId: folderIdParam,
           title: data.title,
+          icon: data.icon,
           content: data.content,
           contentHtml: data.contentHtml,
           tags: data.tags,
@@ -96,6 +103,7 @@ function NotesEditorScreenContent() {
         await updateNote.mutateAsync({
           ...existingNote,
           title: data.title,
+          icon: data.icon,
           content: data.content,
           contentHtml: data.contentHtml,
           tags: data.tags,
@@ -192,16 +200,20 @@ function NotesEditorScreenContent() {
           </Group>
         </Group>
 
-        <TextInput
-          placeholder="Note title"
-          value={title}
-          onChange={handleTitleChange}
-          size="xl"
-          variant="unstyled"
-          styles={{
-            input: { fontWeight: 600, fontSize: '1.5rem' }
-          }}
-        />
+        <Group wrap="nowrap" gap="xs">
+          <IconifyPicker compact value={icon} onChange={setIcon} />
+          <TextInput
+            placeholder="Note title"
+            value={title}
+            onChange={handleTitleChange}
+            size="xl"
+            variant="unstyled"
+            style={{ flex: 1, minWidth: 0 }}
+            styles={{
+              input: { fontWeight: 600, fontSize: '1.5rem' }
+            }}
+          />
+        </Group>
 
         <Group gap="md" align="center">
           <TagsInput

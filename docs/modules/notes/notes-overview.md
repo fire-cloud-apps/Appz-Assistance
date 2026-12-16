@@ -11,6 +11,8 @@ The primary purpose of the Notes module is to provide a simple yet powerful tool
 ## Features
 
 *   **Note Creation & Editing:** New notes use a rich-text editor in both the creation dialog and full-page editor. Existing Markdown notes remain Markdown until explicitly converted; folder descriptions continue to use Markdown.
+*   **Note Icons:** Choose an Iconify icon before the title in either editor. The saved icon replaces the default note icon in the folder navigation and can be changed or removed later.
+*   **Read Aloud:** Listen to a note or unsaved draft with on-device voice selection, speed control, play/pause/stop, and highlighting directly in the rich-text box. Legacy Markdown is highlighted in its in-place formatted preview. A compact controls-only popup opens beside Markdown download; requires browser speech/highlight support and an installed local voice.
 *   **Folder Organization:** Organize notes into custom folders. In the Notes side panel, folders appear alongside Dashboard. Expand a folder to reveal its notes and subfolders; select a folder to open it or a note to edit it. The list updates as folders and notes change.
 *   **Dashboard:** A central view to see recent notes, folders, and other relevant information.
 *   **Search:** Full-text search functionality to quickly find notes.

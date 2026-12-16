@@ -55,7 +55,7 @@ test('Notes download the current draft as Markdown in both editors', {
     assert.match(modalFile.text, /<table[^>]*>[\s\S]*colspan="2"[\s\S]*Merged cell[\s\S]*<\/table>/)
     assert.match(modalFile.text, /```mermaid\ngraph TD\n  A --> B\n```/)
     assert.equal((modalFile.text.match(/```mermaid/g) ?? []).length, 1)
-    await dialog.getByText('Preview', { exact: true }).click()
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click()
     assert.deepEqual(await readDownload(downloadButton), modalFile)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await dialog.waitFor({ state: 'hidden' })
@@ -95,7 +95,7 @@ test('Notes download the current draft as Markdown in both editors', {
     assert.deepEqual(await readDownload(page.getByRole('button', { name: 'Download as Markdown' })), {
       name: 'Legacy source.md', text: '# Unsaved source\n\n- [x] item',
     })
-    await page.getByText('Preview', { exact: true }).click()
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     assert.deepEqual(await readDownload(page.getByRole('button', { name: 'Download as Markdown' })), {
       name: 'Legacy source.md', text: '# Unsaved source\n\n- [x] item',
     })

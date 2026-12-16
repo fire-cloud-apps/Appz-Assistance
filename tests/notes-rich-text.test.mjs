@@ -78,7 +78,7 @@ test('Notes rich text tables, colors, sticky toolbar, persistence and legacy Mar
     assert.match(await fullEditor.innerHTML(), /Table header/)
     assert.match(await fullEditor.innerHTML(), /color:\s*(?:rgb\(224, 49, 49\)|#e03131)/i)
 
-    await page.getByText('Preview', { exact: true }).click()
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
     assert.equal(await fullEditor.getAttribute('contenteditable'), 'false')
     await page.evaluate(() => { window.copiedNote = undefined })
     await page.getByRole('button', { name: 'Copy note content' }).click()
@@ -92,7 +92,7 @@ test('Notes rich text tables, colors, sticky toolbar, persistence and legacy Mar
     await page.waitForFunction(() => window.copiedNote?.text?.includes('Table header'))
     assert.equal(await page.evaluate(() => window.copiedNote.html), undefined)
     await page.evaluate(() => Object.defineProperty(window, 'ClipboardItem', { configurable: true, value: window.savedClipboardItem }))
-    await page.getByText('Edit', { exact: true }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await page.setViewportSize({ width: 375, height: 720 })
     await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth)
     await page.setViewportSize({ width: 1280, height: 720 })

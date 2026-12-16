@@ -11,7 +11,7 @@ The primary purpose of the Task Manager module is to enhance user productivity b
 ## Features
 
 *   **Task Creation & Editing:** Create new tasks with details like title, description, due date, priority, and recurrence. Edit existing tasks.
-*   **Markdown:** Task/subtask descriptions and activity notes have Edit/Preview modes. Task details and activity logs render Markdown; compact list/card excerpts hide formatting syntax. The original source stays in existing string fields.
+*   **Markdown:** Task/subtask descriptions and activity notes have Edit/Preview icon buttons. Task details and activity logs render Markdown; compact list/card excerpts hide formatting syntax. The original source stays in existing string fields.
 *   **Task Organization:** Categorize tasks, assign them to groups, and manage subtasks.
 *   **Multiple Views:**
     *   **Dashboard:** Overview of upcoming tasks, priorities, and progress.

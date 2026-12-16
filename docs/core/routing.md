@@ -89,22 +89,6 @@ The `Navigate` component from `react-router-dom` is used for redirects, such as:
 
 ## Lazy Loading Approach
 
-Currently, the application's routing configuration in `src/routes/index.tsx` does not explicitly implement route-based lazy loading using `React.lazy` and `Suspense`. All screen components are imported directly.
+The finance portfolio screen is loaded with `React.lazy` and `Suspense` when its route is visited. Its spreadsheet import library therefore does not need to be evaluated as part of the initial application bundle. The other screens remain eagerly imported.
 
-For future performance optimizations, especially as the application grows, lazy loading can be introduced by dynamically importing module-specific screens or entire module route configurations.
-
-```tsx
-// Example of potential lazy loading implementation (not currently in use)
-// const LazyTaskDashboardScreen = React.lazy(() => import('../modules/task_manager/presentation/screens/TaskDashboardScreen'));
-
-// In router configuration:
-// {
-//   path: 'tasks/dashboard',
-//   element: (
-//     <React.Suspense fallback={<div>Loading...</div>}>
-//       <LazyTaskDashboardScreen />
-//     </React.Suspense>
-//   ),
-// },
-```
-This approach would allow the application to load JavaScript bundles for specific routes only when they are accessed, improving initial load times.
+The PWA service worker still precaches the portfolio chunk for offline use, so lazy loading does not reduce the total precache download.

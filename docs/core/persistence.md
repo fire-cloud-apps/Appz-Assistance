@@ -39,7 +39,8 @@ User settings, the existing Sync toggle preference, and the color scheme are rem
 - Remote failures never redirect writes to IndexedDB. Errors remain visible; ambiguous network write outcomes instruct the user to reload and verify before retrying. Mutations are not automatically retried.
 - Workspace transitions reject pending writes, cancel old requests, unmount editors, clear caches/stores, and discard protected-note material. Async encryption detects a changed workspace before saving.
 - Remote views refresh after confirmed writes and poll every 30 seconds; this is not realtime synchronization or an offline queue.
-- Expired/revoked sessions produce explicit API errors. Reload reauthenticates with the saved key; a failed restore stays disconnected until reconnect or an explicit return to guest mode. No proactive token-renewal timer is used.
+- AppZ renews the bearer token automatically before it expires when a request is made, including after an idle or suspended tab resumes. Concurrent requests share a renewal. Reload also reauthenticates using the saved key. The server token still expires and the API key may expire, be revoked, or lose access; renewal failures are shown and never switch to guest storage. Mutations are not replayed after errors.
+- Key Logout prevents further renewal and attempts to revoke the current and still-valid tokens issued during this page session; tokens from earlier reloads expire according to QuillDB policy. Logout cannot revoke the API key itself. To terminate access from other devices or invalidate the key, an administrator must revoke it in QuillDB.
 - Offline logout removes local credentials but warns when server-side bearer revocation cannot be confirmed.
 
 ## Guest copy and backups

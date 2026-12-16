@@ -4,7 +4,7 @@ import { nextReminderDate, type StickyNote, type StickyVersion } from '../domain
 import { decodeAttachment, encodeAttachment, encodedAttachmentSchema, MAX_NOTE_MEDIA_BYTES, validateAttachment } from './stickyMedia'
 import { createProtectedPayload, openPayload, restoreProtectedPayload } from './stickyCrypto'
 import type { StickyAttachment, StickySavedView, StickyTemplate } from '../domain/stickyNote'
-import { sanitizeIconSvg } from './sanitizeIconSvg'
+import { sanitizeIconSvg } from '../../../core/components/sanitizeIconSvg'
 import { assertStorageIdentity, useStorageState } from '../../../core/persistence/runtime'
 
 const itemSchema = z.object({ id: z.string().min(1), text: z.string(), checked: z.boolean() })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { newStickyNote, nextReminderDate, noteText } from '../src/modules/sticky_notes/domain/stickyNote.ts'
-import { iconifySvgUrl } from '../src/modules/sticky_notes/data/iconifyUrl.ts'
+import { iconifySvgUrl } from '../src/core/components/iconifyUrl.ts'
 
 test('Iconify SVG requests use separate icon set and name path segments', () => {
   assert.equal(iconifySvgUrl('material-symbols:project'), 'https://api.iconify.design/material-symbols/project.svg')

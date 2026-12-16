@@ -49,8 +49,8 @@ export const notesDb = createStorageDatabase<{ folders: Folder; notes: Note }>(l
     createdAt: 'text', updatedAt: 'text', isDeleted: 'boolean',
   } },
   notes: { name: 'Notes', fields: {
-    id: 'text', folderId: 'text', title: 'text', content: 'text', contentHtml: 'text', tags: 'json', color: 'text',
+    id: 'text', folderId: 'text', title: 'text', icon: 'json', content: 'text', contentHtml: 'text', tags: 'json', color: 'text',
     isPinned: 'boolean', isFavorite: 'boolean', createdAt: 'text', updatedAt: 'text', lastViewedAt: 'text',
     isDeleted: 'boolean', sync: 'boolean', userId: 'text',
-  } },
+  }, additiveFields: ['icon'] },
 })

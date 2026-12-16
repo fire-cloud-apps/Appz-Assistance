@@ -44,6 +44,8 @@ export default defineConfig({
     })
   ],
   build: {
+    // Lightning CSS does not yet recognize the Custom Highlight API selector.
+    cssMinify: 'esbuild',
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       external: ['iconify-icon'],

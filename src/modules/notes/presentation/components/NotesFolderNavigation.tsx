@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ActionIcon, Box, Button, Group, NavLink, Text } from '@mantine/core'
 import { Icon } from '@iconify/react'
+import { StoredIcon } from '../../../../core/components/StoredIcon'
 import type { Folder } from '../../data/models/Folder'
 import { useAllFolders, useNotesByFolder } from '../hooks/useNoteQueries'
 
@@ -45,7 +46,7 @@ function FolderContents({ folder, foldersByParent, activePath, onSelect }: Folde
             component="button"
             type="button"
             label={note.title}
-            leftSection={<Icon icon="lucide:file-text" width={14} />}
+            leftSection={note.icon ? <StoredIcon icon={note.icon} size={18} /> : <Icon icon="lucide:file-text" width={18} />}
             active={active}
             aria-current={active ? 'page' : undefined}
             onClick={() => onSelect(path)}

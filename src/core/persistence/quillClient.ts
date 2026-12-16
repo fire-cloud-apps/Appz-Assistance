@@ -37,6 +37,15 @@ export const loginSchema = z.object({
   expiresAt: z.string().datetime({ offset: true }),
 })
 
+export function validateWorkspaceScope(connection: Connection, role: string, settings: unknown, databases: unknown) {
+  const scope = z.object({ databaseScoped: z.boolean() }).parse(settings)
+  const available = z.object({ value: z.array(z.object({ name: z.string() })) }).parse(databases)
+  if (!scope.databaseScoped || role !== 'admin' || available.value.length !== 1 ||
+      available.value[0].name.toLowerCase() !== connection.database.toLowerCase()) {
+    throw new Error('Use a writable database-scoped key granted only to the selected private workspace. Unrestricted administrator keys cannot be saved here.')
+  }
+}
+
 const batchSchema = z.object({
   committed: z.boolean(),
   results: z.array(z.object({ status: z.number(), value: z.unknown().optional() })),
@@ -44,9 +53,65 @@ const batchSchema = z.object({
 
 export class QuillClient {
   private readonly controller = new AbortController()
-  constructor(public readonly connection: Connection, private readonly token: string) {}
+  private renewal?: { apiKey: string; expiresAt: number; refreshAt: number }
+  private refreshing?: Promise<void>
+  private signingOut = false
+  private previousTokens: { token: string; expiresAt: number }[] = []
+  constructor(public readonly connection: Connection, private token: string) {}
 
-  close() { this.controller.abort() }
+  close() {
+    this.controller.abort()
+    this.renewal = undefined
+    this.token = ''
+    this.previousTokens = []
+  }
+  enableRenewal(apiKey: string, expiresAt: string) {
+    const expires = Date.parse(expiresAt)
+    if (!Number.isFinite(expires) || expires <= Date.now()) throw new Error('QuillDB returned an expired session token.')
+    this.renewal = { apiKey, expiresAt: expires, refreshAt: expires - Math.min(60_000, (expires - Date.now()) / 10) }
+  }
+
+  private async renew(): Promise<void> {
+    if (!this.renewal || Date.now() < this.renewal.refreshAt) return
+    if (!this.refreshing) {
+      const current = this.renewal
+      this.refreshing = (async () => {
+        const login = loginSchema.parse(await this.send('/gui/auth/login', 'POST', { apiKey: current.apiKey }, undefined, ''))
+        try {
+          const expires = Date.parse(login.expiresAt)
+          if (expires <= Date.now()) throw new Error('QuillDB returned an expired session token.')
+          const settings = await this.send('/gui/settings', 'GET', undefined, undefined, login.accessToken)
+          const databases = await this.send('/admin/databases', 'GET', undefined, undefined, login.accessToken)
+          validateWorkspaceScope(this.connection, login.role, settings, databases)
+          if (this.controller.signal.aborted) throw new Error('The storage connection was closed. No further requests will be sent.')
+        } catch (reason) {
+          try { await this.send('/gui/auth/logout', 'POST', undefined, undefined, login.accessToken) }
+          catch (logoutReason) { console.error('Could not revoke rejected renewed session:', logoutReason instanceof Error ? logoutReason.message : 'Unknown error') }
+          throw reason
+        }
+        this.previousTokens = this.previousTokens.filter(item => item.expiresAt > Date.now())
+        this.previousTokens.push({ token: this.token, expiresAt: current.expiresAt })
+        this.token = login.accessToken
+        this.enableRenewal(current.apiKey, login.expiresAt)
+      })().finally(() => { this.refreshing = undefined })
+    }
+    await this.refreshing
+  }
+
+  async logout(): Promise<void> {
+    this.signingOut = true
+    let failure: unknown
+    if (this.refreshing) {
+      try { await this.refreshing } catch (reason) { failure = reason }
+    }
+    const tokens = [...this.previousTokens.filter(item => item.expiresAt > Date.now()).map(item => item.token), this.token]
+    for (const token of new Set(tokens)) {
+      try { await this.send('/gui/auth/logout', 'POST', undefined, undefined, token) }
+      catch (reason) { failure ??= reason }
+    }
+    this.close()
+    if (failure) throw failure
+  }
   private fail(error: Error): never {
     if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
       window.dispatchEvent(new CustomEvent('appz-storage-error', { detail: error.message }))
@@ -55,9 +120,17 @@ export class QuillClient {
   }
 
   async request(path: string, method = 'GET', body?: unknown, transactionId?: string): Promise<unknown> {
+    if (this.signingOut || this.controller.signal.aborted) throw new Error('The storage connection was closed. No further requests will be sent.')
+    try { await this.renew() }
+    catch (reason) { this.fail(reason instanceof Error ? reason : new Error('Could not renew the QuillDB session.')) }
+    if (this.signingOut || this.controller.signal.aborted) throw new Error('The storage connection was closed. No further requests will be sent.')
+    return this.send(path, method, body, transactionId, this.token)
+  }
+
+  private async send(path: string, method: string, body: unknown, transactionId: string | undefined, token: string): Promise<unknown> {
     if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path.')
     const headers: Record<string, string> = { Accept: 'application/json', 'X-Quill-Json-Columns': 'raw' }
-    if (this.token) headers.Authorization = `Bearer ${this.token}`
+    if (token) headers.Authorization = `Bearer ${token}`
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     if (transactionId) headers['X-Quill-Transaction-Id'] = transactionId
     let response: Response
@@ -78,6 +151,7 @@ export class QuillClient {
     try { value = await response.json() }
     catch { this.fail(new Error(`QuillDB returned an invalid response (${response.status}). Verify the endpoint and API availability.`)) }
     if (!response.ok) {
+      if (response.status === 401 && this.renewal && token === this.token && path !== '/gui/auth/logout') this.renewal.refreshAt = 0
       const error = z.object({ error: z.object({ code: z.string(), message: z.string() }) }).safeParse(value)
       this.fail(new QuillError(error.success ? error.data.error.message : `QuillDB request failed (${response.status}).`,
         response.status, error.success ? error.data.error.code : 'InvalidResponse'))

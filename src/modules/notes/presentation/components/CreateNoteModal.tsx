@@ -7,6 +7,8 @@ import { Note } from '../../data/models/Note'
 import { useCreateNote, useUpdateNote, useNoteById } from '../hooks/useNoteQueries'
 import { useAuthUser } from '../../../../core/auth/useAuthUser'
 import { NoteEditor } from './NoteEditor'
+import { IconifyPicker } from '../../../../core/components/IconifyPicker'
+import type { StoredIconData } from '../../../../core/components/StoredIcon'
 
 const noteSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200, 'Max 200 characters'),
@@ -36,6 +38,7 @@ export function CreateNoteModal({
   const updateNote = useUpdateNote()
   const { data: existingNote, isLoading: noteLoading, isError: noteError } = useNoteById(noteId ?? '')
   const [color, setColor] = useState<string | undefined>(undefined)
+  const [icon, setIcon] = useState<StoredIconData | null>(null)
   const [tags, setTags] = useState<string[]>([])
   const [contentHtml, setContentHtml] = useState('')
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -62,6 +65,7 @@ export function CreateNoteModal({
         isPinned: existingNote.isPinned, isFavorite: existingNote.isFavorite,
       } : undefined)
       setContentHtml(existingNote && isEditing ? existingNote.contentHtml ?? '' : '')
+      setIcon(existingNote && isEditing ? existingNote.icon ?? null : null)
       setColor(existingNote && isEditing ? existingNote.color : undefined)
       setTags(existingNote && isEditing ? existingNote.tags ?? [] : [])
       setSaveError(null)
@@ -79,6 +83,7 @@ export function CreateNoteModal({
           id: noteId,
           folderId,
           title: data.title,
+          icon,
           content: data.content || '',
           contentHtml,
           tags,
@@ -93,6 +98,7 @@ export function CreateNoteModal({
           id: crypto.randomUUID(),
           folderId,
           title: data.title,
+          icon,
           content: data.content || '',
           contentHtml,
           tags,
@@ -129,12 +135,16 @@ export function CreateNoteModal({
           {isEditing && noteLoading && <Text size="sm">Loading note...</Text>}
           {isEditing && noteError && <Alert color="red" role="alert">Could not load note.</Alert>}
           {saveError && <Alert color="red" role="alert">{saveError}</Alert>}
-          <TextInput
-            label="Title"
-            placeholder="Enter note title"
-            {...register('title')}
-            error={errors.title?.message}
-          />
+          <Group wrap="nowrap" gap="xs" align="flex-end">
+            <IconifyPicker compact value={icon} onChange={setIcon} />
+            <TextInput
+              label="Title"
+              placeholder="Enter note title"
+              {...register('title')}
+              error={errors.title?.message}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          </Group>
           <Controller
             control={control}
             name="content"

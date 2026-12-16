@@ -1,18 +1,18 @@
 import { useId, useState } from 'react'
-import { Input, SegmentedControl, Stack, Switch, Textarea, type TextareaProps } from '@mantine/core'
+import { Input, Stack, Textarea, type TextareaProps } from '@mantine/core'
 import { MarkdownPreview } from './MarkdownPreview'
+import { EditorModeButtons } from './EditorModeButtons'
 import classes from './Markdown.module.css'
 
 interface MarkdownEditorProps extends Omit<TextareaProps, 'value' | 'defaultValue' | 'onChange'> {
   value: string
   onChange: (value: string) => void
   defaultMode?: 'edit' | 'preview'
-  modeControl?: 'segmented' | 'switch'
 }
 
 export function MarkdownEditor({
   value, onChange, label, description = 'Supports Markdown: headings, lists, links, tables, and code.',
-  error, required, withAsterisk, id, disabled, readOnly, defaultMode = 'edit', modeControl = 'segmented', ...props
+  error, required, withAsterisk, id, disabled, readOnly, defaultMode = 'edit', ...props
 }: MarkdownEditorProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
@@ -22,21 +22,7 @@ export function MarkdownEditor({
   return (
     <Input.Wrapper id={inputId} label={label} description={description} error={error} required={required} withAsterisk={withAsterisk}>
       <Stack gap="xs" mt={4}>
-        {modeControl === 'switch' ? (
-          <Switch
-            label="Edit mode"
-            aria-label={`${accessibleLabel} edit mode`}
-            size="sm"
-            checked={mode === 'edit'}
-            onChange={event => setMode(event.currentTarget.checked ? 'edit' : 'preview')}
-          />
-        ) : <SegmentedControl
-          aria-label={`${accessibleLabel} mode`}
-          size="xs"
-          value={mode}
-          onChange={value => setMode(value === 'preview' ? 'preview' : 'edit')}
-          data={[{ value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }]}
-        />}
+        <EditorModeButtons label={accessibleLabel} mode={mode} onChange={setMode} />
         {mode === 'edit' ? (
           <Textarea
             {...props}

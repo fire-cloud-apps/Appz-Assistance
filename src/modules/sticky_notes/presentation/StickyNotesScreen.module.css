@@ -83,18 +83,6 @@
   overflow-wrap: anywhere;
 }
 
-.noteIcon {
-  display: inline-block;
-  flex: 0 0 auto;
-  background-color: var(--mantine-primary-color-filled);
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-}
-
 .drawingCanvas {
   width: 100%;
   max-width: 600px;

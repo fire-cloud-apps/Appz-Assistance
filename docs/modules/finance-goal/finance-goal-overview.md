@@ -12,7 +12,7 @@ The primary purpose of the Finance Goal module is to empower users to achieve th
 
 *   **Dashboard:** A central view providing an overview of all financial goals, current portfolio performance, and SIP statuses.
 *   **Goal Management:** Create, view, edit, and track individual financial goals (e.g., buying a house, retirement, child's education).
-*   **Markdown Descriptions:** Goal descriptions support Edit/Preview modes, with Markdown-aware text excerpts on goal cards. Existing validation and storage are unchanged.
+*   **Markdown Descriptions:** Goal descriptions support Edit/Preview icon buttons, with Markdown-aware text excerpts on goal cards. Existing validation and storage are unchanged.
 *   **Portfolio Management:** Track various investment assets, their current value, and performance.
 *   **SIP Management:** Set up and monitor Systematic Investment Plans (SIPs) for regular contributions towards goals.
 *   **Investor Management:** Manage details of different investors associated with the financial goals or portfolio.

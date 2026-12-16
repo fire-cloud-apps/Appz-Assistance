@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import Dexie, { type Table } from 'dexie'
-import { z } from 'zod'
-import { QuillClient, loginSchema, validateConnection, type Connection } from './quillClient'
+import { QuillClient, loginSchema, validateConnection, validateWorkspaceScope, type Connection } from './quillClient'
 
 interface SavedConnection extends Connection { id: string; apiKey?: string; selected: boolean }
 class CredentialDatabase extends Dexie {
@@ -51,8 +50,6 @@ export function activeClient(): QuillClient | null {
   return state.client
 }
 
-const scopeSchema = z.object({ databaseScoped: z.boolean() })
-const databasesSchema = z.object({ value: z.array(z.object({ name: z.string() })) })
 type Initializer = (client: QuillClient) => Promise<void>
 let initializeData: Initializer | undefined
 let cleanupData: (() => void) | undefined
@@ -71,19 +68,17 @@ export async function connectStorage(input: Connection, apiKey: string): Promise
     const anonymous = new QuillClient(connection, '')
     const login = loginSchema.parse(await anonymous.request('/gui/auth/login', 'POST', { apiKey: apiKey.trim() }))
     client = new QuillClient(connection, login.accessToken)
-    const settings = scopeSchema.parse(await client.request('/gui/settings'))
-    const databases = databasesSchema.parse(await client.request('/admin/databases'))
-    if (!settings.databaseScoped || login.role !== 'admin' || databases.value.length !== 1 ||
-        databases.value[0].name.toLowerCase() !== connection.database.toLowerCase()) {
-      throw new Error('Use a writable database-scoped key granted only to the selected private workspace. Unrestricted administrator keys cannot be saved here.')
-    }
+    const settings = await client.request('/gui/settings')
+    const databases = await client.request('/admin/databases')
+    validateWorkspaceScope(connection, login.role, settings, databases)
+    client.enableRenewal(apiKey.trim(), login.expiresAt)
     if (!initializeData) throw new Error('Storage modules have not been registered.')
     await initializeData(client)
     await deviceDb.connections.put({ ...connection, apiKey: apiKey.trim(), selected: true, id: 'active' })
     useStorageState.setState({ status: 'remote', client, error: null })
   } catch (reason) {
     if (client) {
-      try { await client.request('/gui/auth/logout', 'POST') }
+      try { await client.logout() }
       catch (logoutReason) { console.error('Could not revoke rejected storage session:', logoutReason instanceof Error ? logoutReason.message : 'Unknown error') }
       client.close()
     }
@@ -121,7 +116,7 @@ export async function disconnectStorage(): Promise<string | null> {
   useStorageState.setState({ status: 'connecting', identity: identity + 1 })
   let warning: string | null = null
   if (client) {
-    try { await client.request('/gui/auth/logout', 'POST') }
+    try { await client.logout() }
     catch { warning = 'The saved key was removed locally, but server session revocation could not be confirmed.' }
     client.close()
   }

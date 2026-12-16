@@ -1,3 +1,12 @@
+.readingSurface :global(::highlight(appz-note-speech)) {
+  background-color: var(--mantine-color-yellow-2);
+  color: var(--mantine-color-black);
+}
+
+:global([data-mantine-color-scheme='dark']) .readingSurface :global(::highlight(appz-note-speech)) {
+  background-color: var(--mantine-color-yellow-5);
+}
+
 .notesEditor {
   & :global(.tiptap) {
     min-height: 12rem;

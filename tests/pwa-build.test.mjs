@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { build } from 'vite'
+import { build, createLogger } from 'vite'
 
 test('production PWA emits install assets and precaches the application shell', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'appz-pwa-test-'))
+  const warnings = []
+  const logger = createLogger('silent')
+  logger.warn = message => warnings.push(message)
 
   try {
-    await build({ build: { outDir, emptyOutDir: false }, logLevel: 'silent' })
+    await build({ build: { outDir, emptyOutDir: false }, customLogger: logger, logLevel: 'silent' })
+    assert.doesNotMatch(warnings.join('\n'), /not recognized as a valid pseudo-element/)
 
     const [html, manifestText, registration, serviceWorker] = await Promise.all(
       ['index.html', 'manifest.webmanifest', 'registerSW.js', 'sw.js'].map(file =>
@@ -39,8 +43,23 @@ test('production PWA emits install assets and precaches the application shell', 
       assert.ok(serviceWorker.includes(icon.src), `${icon.src} is not precached`)
     }
 
-    for (const file of await readdir(join(outDir, 'assets'))) {
+    const assets = await readdir(join(outDir, 'assets'))
+    const portfolioChunk = assets.find(file => /^FinanceGoalPortfolioPage-.*\.js$/.test(file))
+    assert.ok(portfolioChunk, 'portfolio screen should have its own chunk')
+    assert.ok(!html.includes(portfolioChunk), 'portfolio chunk should not be loaded by the application shell')
+
+    const css = (await Promise.all(assets.filter(file => file.endsWith('.css')).map(file =>
+      readFile(join(outDir, 'assets', file), 'utf8'),
+    ))).join('\n')
+    assert.match(css, /::highlight\(appz-note-speech\)\s*\{[^}]*--mantine-color-yellow-2/)
+    assert.match(css, /::highlight\(appz-note-speech\)\s*\{[^}]*--mantine-color-yellow-5/)
+
+    for (const file of assets) {
       assert.ok(serviceWorker.includes(`assets/${file}`), `${file} is not precached`)
+      if (file.endsWith('.js')) {
+        const { size } = await stat(join(outDir, 'assets', file))
+        assert.ok(size <= 1_200_000, `${file} exceeds the 1200 kB chunk warning limit`)
+      }
     }
     assert.ok(serviceWorker.includes('index.html'))
     assert.ok(serviceWorker.includes('manifest.webmanifest'))

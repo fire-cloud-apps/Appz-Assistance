@@ -13,7 +13,10 @@ registerHooks({
     if (specifier === 'dayjs/plugin/relativeTime') {
       return nextResolve(`${specifier}.js`, context)
     }
-    if (specifier.endsWith('/MarkdownPreview')) {
+    if (specifier.startsWith('@iconify-icons/tabler/')) {
+      return nextResolve(`${specifier}.js`, context)
+    }
+    if (specifier.endsWith('/MarkdownPreview') || specifier.endsWith('/EditorModeButtons')) {
       return nextResolve(`${specifier}.tsx`, context)
     }
     if (specifier.endsWith('.module.css')) {
@@ -79,16 +82,19 @@ test('Compact Markdown excerpts retain text without block or interactive element
   assert.equal(text.replace(/\s+/g, ' ').trim(), 'Title Bold and link Done Diagram')
 })
 
-test('Sticky Markdown inputs can start in preview with a single edit switch', () => {
+test('Markdown inputs expose icon mode buttons and preserve the initial mode', () => {
   const html = renderToStaticMarkup(createElement(MantineProvider, {}, createElement(MarkdownEditor, {
-    label: 'Note', value: '# Preview first', onChange: () => {}, defaultMode: 'preview', modeControl: 'switch',
+    label: 'Note', value: '# Preview first', onChange: () => {}, defaultMode: 'preview',
   })))
   assert.match(html, /<h1>Preview first<\/h1>/)
-  assert.match(html, /aria-label="Note edit mode"/)
+  assert.match(html, /aria-label="Note mode"/)
+  assert.match(html, /aria-label="Edit" aria-pressed="false"/)
+  assert.match(html, /aria-label="Preview" aria-pressed="true"/)
   assert.doesNotMatch(html, /<textarea|type="radio"|checked=""/)
   const existing = renderToStaticMarkup(createElement(MantineProvider, {}, createElement(MarkdownEditor, {
     label: 'Description', value: 'Editable', onChange: () => {},
   })))
   assert.match(existing, /<textarea/)
-  assert.match(existing, /type="radio"/)
+  assert.match(existing, /aria-label="Edit" aria-pressed="true"/)
+  assert.match(existing, /aria-label="Preview" aria-pressed="false"/)
 })

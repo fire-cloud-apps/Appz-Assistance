@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ActionIcon, Group, SegmentedControl, Stack, Tooltip } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
+import { ActionIcon, Box, Group, Stack, Tooltip } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { Icon } from '@iconify/react'
 import copyIcon from '@iconify-icons/tabler/copy'
@@ -26,6 +26,8 @@ import remarkGfm from 'remark-gfm'
 import TurndownService from 'turndown'
 import { gfm } from 'turndown-plugin-gfm'
 import { MarkdownEditor } from '../../../../core/components/MarkdownEditor'
+import { MarkdownPreview } from '../../../../core/components/MarkdownPreview'
+import { EditorModeButtons, type EditorMode } from '../../../../core/components/EditorModeButtons'
 import { useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -42,6 +44,7 @@ import { RichTextEditor } from '@mantine/tiptap'
 import '@mantine/tiptap/styles.css'
 import classes from './NoteEditor.module.css'
 import { MermaidCodeBlock, pastedMermaid, unwrapMermaidFence } from './MermaidCodeBlock'
+import { NoteReadAloud } from './NoteReadAloud'
 
 interface NoteEditorProps {
   content: string
@@ -141,9 +144,11 @@ function CopyNoteButton({ getDraft, disabled }: { getDraft: () => { text: string
 
 export function NoteEditor({ content, html, onChange, placeholder = 'Start writing your note...', stickyOffset = '74px', label = 'Note', title }: NoteEditorProps) {
   const [format, setFormat] = useState<'markdown' | 'rich'>(() => !html && content ? 'markdown' : 'rich')
+  const markdownRoot = useRef<HTMLDivElement | null>(null)
 
   if (format === 'markdown') {
-    return <Stack gap="xs">
+    return <NoteReadAloud content={content} disabled={!content.trim()} getRoot={() => markdownRoot.current}>
+    {({ button, popup, opened }) => <Stack gap="xs" className={classes.readingSurface}>
       <Group justify="space-between">
       <Tooltip label="Edit as rich text"><ActionIcon type="button" aria-label="Edit as rich text" variant="subtle" onClick={() => {
         if (!window.confirm('Convert this Markdown note to rich text? Some unsupported Markdown formatting may change.')) return
@@ -154,10 +159,15 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
       <Group gap="xs">
       <CopyNoteButton disabled={!content} getDraft={() => ({ text: content })} />
       <DownloadNoteButton disabled={!content} title={title} getMarkdown={() => content} />
+      {button}
       </Group>
       </Group>
-      <MarkdownEditor label={label} value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={8} />
-    </Stack>
+      {popup}
+      {opened ? <Box ref={markdownRoot}>
+        <MarkdownPreview value={content} role="region" aria-label={`${label} reading preview`} />
+      </Box> : <MarkdownEditor label={label} value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={8} />}
+    </Stack>}
+    </NoteReadAloud>
   }
 
   return <RichNoteEditor content={html ?? ''} label={label} title={title} onChange={onChange} placeholder={placeholder}
@@ -165,7 +175,7 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
 }
 
 function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, title, onMarkdown }: NoteEditorProps & { onMarkdown: () => void }) {
-  const [mode, setMode] = useState('edit')
+  const [mode, setMode] = useState<EditorMode>('edit')
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: { openOnClick: false }, codeBlock: false }),
@@ -233,15 +243,16 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
     { label: 'Split cell', icon: arrowsSplit, run: () => editor.chain().focus().splitCell().run(), enabled: editor.can().splitCell() },
   ]
 
-  return <Stack gap="xs">
+  return <NoteReadAloud content={content} disabled={editor.isEmpty} getRoot={() => editor.view.dom}>
+  {({ button, popup }) => <Stack gap="xs" className={classes.readingSurface}>
     <Group justify="space-between">
-      <SegmentedControl aria-label={`${label} mode`} value={mode} onChange={setMode}
-        data={[{ value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }]} />
+      <EditorModeButtons label={label ?? 'Note'} mode={mode} onChange={setMode} />
       <Group gap="xs">
       <CopyNoteButton disabled={editor.isEmpty} getDraft={() => ({
         text: editor.getText({ blockSeparator: '\n' }), html: editor.getHTML(),
       })} />
       <DownloadNoteButton disabled={editor.isEmpty} title={title} getMarkdown={() => toMarkdown(editor.getHTML())} />
+      {button}
       <Tooltip label="Edit as Markdown"><ActionIcon type="button" aria-label="Edit as Markdown" variant="subtle"
         onMouseDown={event => event.preventDefault()} onClick={() => {
         if (!window.confirm('Convert this rich-text note to Markdown? Tables, colors, alignment, and other rich-text-only formatting may be lost.')) return
@@ -249,6 +260,7 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
         onMarkdown()
       }}><Icon icon={markdownIcon} width={18} /></ActionIcon></Tooltip>
       </Group>
+      {popup}
     </Group>
     <RichTextEditor editor={editor} className={classes.notesEditor}>
       {mode === 'edit' && <RichTextEditor.Toolbar sticky stickyOffset={stickyOffset}>
@@ -285,5 +297,6 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
       </RichTextEditor.Toolbar>}
       <RichTextEditor.Content />
     </RichTextEditor>
-  </Stack>
+  </Stack>}
+  </NoteReadAloud>
 }

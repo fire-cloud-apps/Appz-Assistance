@@ -4,7 +4,7 @@ Sticky Notes is a capture and organization module, shown below Task Manager. Gue
 
 ## Features
 
-- Markdown notes open in Preview with a single Edit mode switch; turning it off returns to Preview. Switching modes preserves the source and does not create a history entry. Checklists support automatic saves, conflict detection, per-tab draft recovery, and text/checklist history. Checklist card previews show up to five vertically arranged items.
+- Markdown notes open in Preview with Edit and Preview icon buttons. Switching modes preserves the source and does not create a history entry. Checklists support automatic saves, conflict detection, per-tab draft recovery, and text/checklist history. Checklist card previews show up to five vertically arranged items.
 - Click anywhere on an active card (title, content, labels, or empty space) to open the popup, or focus its Open button and press Enter/Space. Selection, pinning, favorites, and the action menu remain independent; Trash cards must be restored before editing.
 - An expand/restore icon beside the editor popup's close icon widens it to 70% of the viewport on larger screens, without shrinking it on small screens. Resizing preserves drafts and Markdown preview mode; reopening starts at the normal size.
 - Pinning, favorites, color, labels, search, grid/list layouts, duplication, archive, Trash, bulk archive/Trash, and saved searches.

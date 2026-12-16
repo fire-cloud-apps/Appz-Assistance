@@ -23,6 +23,7 @@ This document outlines the principles and guidelines for designing and implement
 
 *   **Centralized Theme:** The application's theme is defined in `src/core/theme/appTheme.ts`. All styling should adhere to the values defined in this theme (colors, spacing, font sizes, etc.).
 *   **CSS Modules:** For component-specific styling that cannot be achieved with Mantine props or theme overrides, use CSS Modules (`.module.css`). This scopes styles locally and prevents global style conflicts.
+*   **Production CSS:** Vite uses esbuild for CSS minification because Lightning CSS currently warns on the valid `::highlight(...)` selector used by Notes read aloud. Keep the light/dark highlight rules intact.
 *   **Avoid Inline Styles:** Minimize the use of inline styles (`style={{...}}`) as they can be difficult to maintain and override.
 *   **Responsive Design:** Design and implement components to be responsive, adapting gracefully to different screen sizes and orientations. Mantine's responsive props and hooks should be utilized.
 *   **App Shell Offsets:** Set responsive spacing through `AppShell` padding props. Do not override main padding with a global shorthand, which removes the fixed header and sidebar offsets.
