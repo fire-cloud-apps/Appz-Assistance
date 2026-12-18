@@ -45,6 +45,7 @@ import '@mantine/tiptap/styles.css'
 import classes from './NoteEditor.module.css'
 import { MermaidCodeBlock, pastedMermaid, unwrapMermaidFence } from './MermaidCodeBlock'
 import { NoteReadAloud } from './NoteReadAloud'
+import { escapeTablePipes } from '../../domain/markdownTable'
 
 interface NoteEditorProps {
   content: string
@@ -56,13 +57,60 @@ interface NoteEditorProps {
   title?: string
 }
 
-function toMarkdown(html: string): string {
+function toMarkdown(html: string, preserveMarkdown = false): string {
   const converter = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })
+  if (preserveMarkdown) converter.escape = text => text
   converter.use(gfm)
+  const document = new DOMParser().parseFromString(html, 'text/html')
+  if (preserveMarkdown) {
+    const fencedParagraphs = new WeakSet<Element>()
+    for (const paragraph of document.querySelectorAll('p')) {
+      const opening = /^ {0,3}(`{3,}|~{3,})[^\n]*$/.exec(paragraph.textContent ?? '')
+      if (!opening || fencedParagraphs.has(paragraph) || paragraph.closest('table')) continue
+      const fence = opening[1]
+      const paragraphs: Element[] = [paragraph]
+      let next = paragraph.nextElementSibling
+      while (next?.tagName === 'P') {
+        paragraphs.push(next)
+        const closing = /^ {0,3}(`+|~+)\s*$/.exec(next.textContent ?? '')
+        if (closing && closing[1][0] === fence[0] && closing[1].length >= fence.length) {
+          paragraphs.forEach(item => fencedParagraphs.add(item))
+          break
+        }
+        next = next.nextElementSibling
+      }
+    }
+    converter.addRule('markdownFenceParagraph', {
+      filter: node => fencedParagraphs.has(node),
+      replacement: text => `\n${text.replace(/^\n+|\n+$/g, '')}\n`,
+    })
+  }
   converter.addRule('tableCell', {
     filter: node => (node.nodeName === 'TH' || node.nodeName === 'TD') && !!node.closest('table'),
-    replacement: (text, node) => `${node.previousElementSibling ? ' ' : '| '}${text.replace(/\|/g, '\\|')} |`,
+    replacement: (text, node) => {
+      const cell = preserveMarkdown ? text.trim().replace(/\n+/g, '<br>') : text
+      return `${node.previousElementSibling ? ' ' : '| '}${escapeTablePipes(cell)} |`
+    },
   })
+  if (preserveMarkdown) {
+    converter.addRule('markdownTableParagraph', {
+      filter: node => {
+        const isRow = (element: Element | null): element is HTMLElement =>
+          !!element && element.nodeName === 'P' && !element.closest('table') && (element.textContent ?? '').includes('|')
+        const isDelimiter = (element: Element | null) => isRow(element) &&
+          /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/.test(element.textContent ?? '')
+        if (!isRow(node)) return false
+        if (isDelimiter(node.nextElementSibling)) return true
+        let row: Element | null = node
+        while (isRow(row)) {
+          if (isDelimiter(row) && isRow(row.previousElementSibling)) return true
+          row = row.previousElementSibling
+        }
+        return false
+      },
+      replacement: text => `\n${text.trim()}\n`,
+    })
+  }
   converter.addRule('taskItem', {
     filter: node => node.nodeName === 'LI' && node.getAttribute('data-type') === 'taskItem',
     replacement: (text, node) => `\n- [${node.getAttribute('data-checked') === 'true' ? 'x' : ' '}] ${text.trim()}\n`,
@@ -78,7 +126,6 @@ function toMarkdown(html: string): string {
       return `\n\n\`\`\`mermaid\n${unwrapMermaidFence(source) ?? source}\n\`\`\`\n\n`
     },
   })
-  const document = new DOMParser().parseFromString(html, 'text/html')
   document.querySelectorAll('table colgroup').forEach(group => group.remove())
   return converter.turndown(document.body)
 }
@@ -164,8 +211,8 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
       </Group>
       {popup}
       {reading ? <Box ref={markdownRoot}>
-        <MarkdownPreview value={content} role="region" aria-label={`${label} reading preview`} />
-      </Box> : <MarkdownEditor label={label} value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={8} />}
+        <MarkdownPreview value={content} allowHtml role="region" aria-label={`${label} reading preview`} />
+      </Box> : <MarkdownEditor label={label} value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={8} withMarkdownPreview allowHtml />}
     </Stack>}
     </NoteReadAloud>
   }
@@ -176,6 +223,9 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
 
 function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, title, onMarkdown }: NoteEditorProps & { onMarkdown: () => void }) {
   const [mode, setMode] = useState<EditorMode>('edit')
+  const [markdownPreview, setMarkdownPreview] = useState(false)
+  const previewRoot = useRef<HTMLDivElement | null>(null)
+  const previewMarkdown = markdownPreview ? toMarkdown(content, true) : ''
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3, 4] }, link: { openOnClick: false }, codeBlock: false }),
@@ -223,7 +273,7 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
     }
   }, [content, editor])
 
-  useEffect(() => { editor?.setEditable(mode === 'edit', false) }, [editor, mode])
+  useEffect(() => { editor?.setEditable(mode === 'edit' && !markdownPreview, false) }, [editor, mode, markdownPreview])
 
   if (!editor) return null
 
@@ -243,15 +293,18 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
     { label: 'Split cell', icon: arrowsSplit, run: () => editor.chain().focus().splitCell().run(), enabled: editor.can().splitCell() },
   ]
 
-  return <NoteReadAloud content={content} disabled={editor.isEmpty} getRoot={() => editor.view.dom}>
+  return <NoteReadAloud content={markdownPreview ? previewMarkdown : content} disabled={editor.isEmpty}
+    getRoot={() => markdownPreview ? previewRoot.current : editor.view.dom}>
   {({ button, popup }) => <Stack gap="xs" className={classes.readingSurface}>
     <Group justify="space-between">
-      <EditorModeButtons label={label ?? 'Note'} mode={mode} onChange={setMode} />
+      <EditorModeButtons label={label ?? 'Note'} mode={mode}
+        onChange={value => { setMarkdownPreview(false); setMode(value) }}
+        onMarkdownPreview={() => setMarkdownPreview(true)} markdownPreviewActive={markdownPreview} />
       <Group gap="xs">
       <CopyNoteButton disabled={editor.isEmpty} getDraft={() => ({
         text: editor.getText({ blockSeparator: '\n' }), html: editor.getHTML(),
       })} />
-      <DownloadNoteButton disabled={editor.isEmpty} title={title} getMarkdown={() => toMarkdown(editor.getHTML())} />
+      <DownloadNoteButton disabled={editor.isEmpty} title={title} getMarkdown={() => toMarkdown(editor.getHTML(), true)} />
       {button}
       <Tooltip label="Edit as Markdown"><ActionIcon type="button" aria-label="Edit as Markdown" variant="subtle"
         onMouseDown={event => event.preventDefault()} onClick={() => {
@@ -262,8 +315,11 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
       </Group>
     </Group>
     {popup}
-    <RichTextEditor editor={editor} className={classes.notesEditor}>
-      {mode === 'edit' && <RichTextEditor.Toolbar sticky stickyOffset={stickyOffset}>
+    {markdownPreview && <Box ref={previewRoot}>
+      <MarkdownPreview value={previewMarkdown} allowHtml role="region" aria-label={`${label ?? 'Note'} Markdown preview`} />
+    </Box>}
+    <RichTextEditor editor={editor} className={classes.notesEditor} hidden={markdownPreview}>
+      {mode === 'edit' && !markdownPreview && <RichTextEditor.Toolbar sticky stickyOffset={stickyOffset}>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold /><RichTextEditor.Italic /><RichTextEditor.Underline /><RichTextEditor.Strikethrough />
         </RichTextEditor.ControlsGroup>

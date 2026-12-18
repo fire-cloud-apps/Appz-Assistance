@@ -1,19 +1,23 @@
 import { Anchor, Box, Text, type BoxProps, type ElementProps } from '@mantine/core'
 import ReactMarkdown from 'react-markdown'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import classes from './Markdown.module.css'
 
 interface MarkdownPreviewProps extends BoxProps, ElementProps<'div', keyof BoxProps> {
   value: string
   emptyText?: string
+  allowHtml?: boolean
 }
 
-export function MarkdownPreview({ value, emptyText = 'Nothing to preview yet.', className, ...props }: MarkdownPreviewProps) {
+export function MarkdownPreview({ value, emptyText = 'Nothing to preview yet.', allowHtml = false, className, ...props }: MarkdownPreviewProps) {
   return (
     <Box {...props} className={[classes.preview, className].filter(Boolean).join(' ')}>
       {value.trim() ? (
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
+          rehypePlugins={allowHtml ? [rehypeRaw, rehypeSanitize] : []}
           components={{
             a: ({ href, children }) => <Anchor href={href} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>{children}</Anchor>,
             img: ({ src, alt }) => <Anchor href={src} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>{alt || 'View image'}</Anchor>,
