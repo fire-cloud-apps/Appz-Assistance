@@ -1,13 +1,15 @@
-import { Box, Stack, Loader, Center, Text, Button, Group, Breadcrumbs, Anchor } from '@mantine/core'
+import { Alert, Box, Stack, SimpleGrid, Loader, Center, Text, Button, Group, Breadcrumbs, Anchor } from '@mantine/core'
 import { Icon } from '@iconify/react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
-import { useFolderById, useSubFolders, useNotesByFolder, useDeleteFolder, useDeleteNote, useRootFolders } from '../hooks/useNoteQueries'
+import { useFolderById, useSubFolders, useNotesByFolder, useDeleteFolder, useDeleteNote, useAllFolders } from '../hooks/useNoteQueries'
 import { FolderCard } from '../components/FolderCard'
 import { NoteListItem } from '../components/NoteListItem'
-import { CreateFolderModal, CreateNoteModal, DeleteConfirmationModal } from '../components'
+import { CreateFolderModal, CreateNoteModal, DeleteConfirmationModal, MoveFolderModal } from '../components'
 import { useNoteStore } from '../hooks/useNoteStore'
 import { useState } from 'react'
 import { MarkdownPreview } from '../../../../core/components/MarkdownPreview'
+import { getFolderPath } from '../../domain/folderHierarchy'
+import type { Folder } from '../../data/models/Folder'
 
 export function NotesFolderViewScreen() {
   const navigate = useNavigate()
@@ -16,9 +18,10 @@ export function NotesFolderViewScreen() {
   const { data: folder, isLoading: folderLoading } = useFolderById(id || '')
   const { data: subFolders = [], isLoading: subFoldersLoading } = useSubFolders(id || '')
   const { data: notes = [], isLoading: notesLoading } = useNotesByFolder(id || '')
-  const { data: rootFolders = [] } = useRootFolders()
+  const { data: folders = [], isLoading: foldersLoading, isError: foldersError, refetch: refetchFolders } = useAllFolders()
   const deleteFolder = useDeleteFolder()
   const deleteNote = useDeleteNote()
+  const [movingFolderId, setMovingFolderId] = useState<string | null>(null)
 
   const [deleteNoteId, setDeleteNoteId] = useState<string | null>(null)
   const [deleteNoteTitle, setDeleteNoteTitle] = useState<string | null>(null)
@@ -42,7 +45,7 @@ export function NotesFolderViewScreen() {
     closeDeleteFolderModal,
   } = useNoteStore()
 
-  const isLoading = folderLoading || subFoldersLoading || notesLoading
+  const isLoading = folderLoading || subFoldersLoading || notesLoading || foldersLoading
 
   const handleFolderSelect = (folderId: string) => {
     navigate(`/notes/folder/${folderId}`)
@@ -85,10 +88,6 @@ export function NotesFolderViewScreen() {
     }
   }
 
-  const parentFolder = folder?.parentId 
-    ? rootFolders.find(f => f.id === folder.parentId)
-    : null
-
   if (isLoading) {
     return (
       <Center h="100vh">
@@ -108,6 +107,14 @@ export function NotesFolderViewScreen() {
     )
   }
 
+  let ancestors: Folder[] = []
+  let hierarchyError: string | null = null
+  try {
+    ancestors = getFolderPath(folders, folder.parentId)
+  } catch (reason) {
+    hierarchyError = reason instanceof Error ? reason.message : 'Could not load the folder hierarchy.'
+  }
+
   return (
     <Box style={{ position: 'relative', minHeight: '100%' }}>
       <Stack gap="md" pt="sm">
@@ -115,21 +122,23 @@ export function NotesFolderViewScreen() {
           <Button
             variant="subtle"
             leftSection={<Icon icon="tabler:arrow-left" width={16} />}
-            onClick={() => navigate(parentFolder ? `/notes/folder/${parentFolder.id}` : '/notes')}
+            onClick={() => navigate(folder.parentId ? `/notes/folder/${folder.parentId}` : '/notes')}
           >
             Back
           </Button>
         </Group>
 
-        <Breadcrumbs>
+        {foldersError ? <Alert color="red" role="alert">Could not load the folder hierarchy.
+          <Button size="compact-xs" variant="subtle" onClick={() => void refetchFolders()}>Retry</Button>
+        </Alert> : hierarchyError ? <Alert color="red" role="alert">{hierarchyError}</Alert> : <Breadcrumbs style={{ flexWrap: 'wrap' }}>
           <Anchor component={Link} to="/notes">Notes</Anchor>
-          {parentFolder && (
-            <Anchor component={Link} to={`/notes/folder/${parentFolder.id}`}>
+          {ancestors.map(parentFolder => (
+            <Anchor key={parentFolder.id} component={Link} to={`/notes/folder/${parentFolder.id}`}>
               {parentFolder.name}
             </Anchor>
-          )}
+          ))}
           <Text>{folder.name}</Text>
-        </Breadcrumbs>
+        </Breadcrumbs>}
 
         <Group justify="space-between" align="center">
           <Text size="xl" fw={700}>{folder.name}</Text>
@@ -141,6 +150,7 @@ export function NotesFolderViewScreen() {
             >
               Edit Folder
             </Button>
+            <Button variant="light" onClick={() => setMovingFolderId(folder.id)}>Move Folder</Button>
             <Button
               variant="light"
               leftSection={<Icon icon="tabler:plus" width={16} />}
@@ -148,15 +158,13 @@ export function NotesFolderViewScreen() {
             >
               New Note
             </Button>
-            {folder.level === 1 && (
-              <Button
-                variant="light"
-                leftSection={<Icon icon="tabler:plus" width={16} />}
-                onClick={() => openCreateFolderModal()}
-              >
-                New Subfolder
-              </Button>
-            )}
+            <Button
+              variant="light"
+              leftSection={<Icon icon="tabler:plus" width={16} />}
+              onClick={() => openCreateFolderModal()}
+            >
+              New Subfolder
+            </Button>
           </Group>
         </Group>
 
@@ -167,7 +175,7 @@ export function NotesFolderViewScreen() {
         {subFolders.length > 0 && (
           <>
             <Text size="lg" fw={600} mt="md">Subfolders</Text>
-            <Stack gap="sm">
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
               {subFolders.map(subFolder => (
                 <FolderCard
                   key={subFolder.id}
@@ -175,9 +183,12 @@ export function NotesFolderViewScreen() {
                   onSelect={() => handleFolderSelect(subFolder.id)}
                   onEdit={() => openEditFolderModal(subFolder.id)}
                   onDelete={() => openDeleteFolderModal(subFolder.id, subFolder.name)}
+                  onAddNote={() => navigate(`/notes/create?folderId=${subFolder.id}`)}
+                  onAddSubfolder={() => handleFolderSelect(subFolder.id)}
+                  onMove={() => setMovingFolderId(subFolder.id)}
                 />
               ))}
-            </Stack>
+            </SimpleGrid>
           </>
         )}
 
@@ -208,6 +219,7 @@ export function NotesFolderViewScreen() {
         )}
       </Stack>
 
+      {movingFolderId && <MoveFolderModal folderId={movingFolderId} onClose={() => setMovingFolderId(null)} />}
       <CreateFolderModal
         opened={isCreateFolderModalOpen}
         onClose={closeCreateFolderModal}

@@ -4,6 +4,7 @@ import { Note } from '../../data/models/Note'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { MarkdownText } from '../../../../core/components/MarkdownPreview'
+import { StoredIcon } from '../../../../core/components/StoredIcon'
 
 dayjs.extend(relativeTime)
 
@@ -37,6 +38,7 @@ export function NoteListItem({ note, onClick, onEdit, onDelete }: NoteListItemPr
           <UnstyledButton aria-label={`Open ${note.title}`} onClick={onClick} style={{ flex: 1, minWidth: 0 }}>
           <Stack gap={4} style={{ overflow: 'hidden' }}>
             <Group gap="xs" wrap="nowrap">
+              {note.icon && <StoredIcon icon={note.icon} size={18} />}
               {note.isPinned && <Icon icon="tabler:pin" width={14} style={{ color: 'var(--mantine-color-orange-6)' }} />}
               {note.isFavorite && <Icon icon="tabler:star" width={14} style={{ color: 'var(--mantine-color-yellow-6)', fill: 'var(--mantine-color-yellow-6)' }} />}
               <Text fw={500} lineClamp={1}>{note.title}</Text>

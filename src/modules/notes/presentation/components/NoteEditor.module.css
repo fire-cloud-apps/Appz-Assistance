@@ -3,6 +3,12 @@
   color: var(--mantine-color-black);
 }
 
+@media (max-width: 47.99em) {
+  .desktopControl {
+    display: none;
+  }
+}
+
 :global([data-mantine-color-scheme='dark']) .readingSurface :global(::highlight(appz-note-speech)) {
   background-color: var(--mantine-color-yellow-5);
 }

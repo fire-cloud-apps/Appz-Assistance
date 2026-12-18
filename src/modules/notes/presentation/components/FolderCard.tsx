@@ -1,5 +1,7 @@
 import { Card, Group, Text, Stack, ActionIcon, Menu } from '@mantine/core'
 import { Icon } from '@iconify/react'
+import folderIcon from '@iconify-icons/tabler/folder'
+import moveIcon from '@iconify-icons/tabler/folder-symlink'
 import { Folder } from '../../data/models/Folder'
 import { useNoteCountByFolder } from '../hooks/useNoteQueries'
 import { MarkdownText } from '../../../../core/components/MarkdownPreview'
@@ -11,6 +13,7 @@ interface FolderCardProps {
   onDelete?: () => void
   onAddNote?: () => void
   onAddSubfolder?: () => void
+  onMove?: () => void
 }
 
 export function FolderCard({ 
@@ -19,10 +22,10 @@ export function FolderCard({
   onEdit, 
   onDelete, 
   onAddNote,
-  onAddSubfolder 
+  onAddSubfolder,
+  onMove
 }: FolderCardProps) {
   const { data: noteCount = 0 } = useNoteCountByFolder(folder.id)
-  const canAddSubfolder = folder.level === 1
 
   return (
     <Card 
@@ -35,7 +38,7 @@ export function FolderCard({
       <Group justify="space-between">
         <Group>
           <ActionIcon variant="light" size="lg" color={folder.color || 'blue'} aria-label={`Open ${folder.name}`} title={`Open ${folder.name}`}>
-            <Icon icon="tabler:folder" width={20} />
+            <Icon icon={folderIcon} width={20} />
           </ActionIcon>
           <Stack gap={0}>
             <Text fw={600}>{folder.name}</Text>
@@ -63,7 +66,7 @@ export function FolderCard({
             >
               New Note
             </Menu.Item>
-            {canAddSubfolder && (
+            {onAddSubfolder && (
               <Menu.Item
                 leftSection={<Icon icon="tabler:folder" width={16} />}
                 onClick={(e) => {
@@ -84,6 +87,10 @@ export function FolderCard({
             >
               Edit
             </Menu.Item>
+            {onMove && <Menu.Item leftSection={<Icon icon={moveIcon} width={16} />}
+              onClick={event => { event.stopPropagation(); onMove() }}>
+              Move
+            </Menu.Item>}
             <Menu.Item
               color="red"
               leftSection={<Icon icon="tabler:trash" width={16} />}

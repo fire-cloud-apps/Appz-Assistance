@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActionIcon, Alert, Box, Group, NativeSelect, Popover, Stack, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Box, Group, NativeSelect, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import { Icon } from '@iconify/react'
 import volumeIcon from '@iconify-icons/tabler/volume'
 import playIcon from '@iconify-icons/tabler/player-play'
@@ -56,7 +56,7 @@ interface NoteReadAloudProps {
   content: string
   disabled: boolean
   getRoot: () => HTMLElement | null
-  children: (reader: { button: ReactNode; popup: ReactNode; opened: boolean }) => ReactNode
+  children: (reader: { button: ReactNode; popup: ReactNode; reading: boolean }) => ReactNode
 }
 
 export function NoteReadAloud({ content, disabled, getRoot, children }: NoteReadAloudProps) {
@@ -201,18 +201,18 @@ export function NoteReadAloud({ content, disabled, getRoot, children }: NoteRead
     } catch (reason) { fail(reason) }
   }
 
-  const close = () => { setOpened(false); stop(); trigger.current?.focus() }
-  const button = <Tooltip label="Read aloud"><Box component="span" display="inline-flex"><Popover.Target>
-        <ActionIcon ref={trigger} type="button" aria-label="Read aloud" variant={opened ? 'light' : 'subtle'} disabled={disabled}
+  const close = () => { setOpened(false); trigger.current?.focus() }
+  const button = <Tooltip label="Read aloud"><Box component="span" display="inline-flex">
+        <ActionIcon ref={trigger} type="button" aria-label="Read aloud" variant={opened || status !== 'idle' ? 'light' : 'subtle'} disabled={disabled}
           aria-expanded={opened} data-mantine-stop-propagation={opened} onMouseDown={event => event.preventDefault()} onClick={() => {
             if (opened) close()
             else setOpened(true)
           }}>
           <Icon icon={volumeIcon} width={18} />
         </ActionIcon>
-      </Popover.Target></Box></Tooltip>
+      </Box></Tooltip>
 
-  const popup = <Popover.Dropdown role="dialog" aria-label="Read aloud controls" aria-labelledby="" maw="calc(100vw - 2rem)" data-mantine-stop-propagation
+  const popup = opened && <Paper withBorder p="sm" role="region" aria-label="Read aloud controls" data-mantine-stop-propagation
       onKeyDownCapture={event => {
         if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
           event.stopPropagation()
@@ -257,11 +257,6 @@ export function NoteReadAloud({ content, disabled, getRoot, children }: NoteRead
           </Tooltip>
         </Group>
       </Stack>
-    </Popover.Dropdown>
-  // Keep playback controls reachable when highlighting scrolls past their trigger.
-  return <Popover opened={opened} onChange={value => { setOpened(value); if (!value) stop() }}
-    position="bottom-end" width={360} floatingStrategy="fixed" hideDetached={false}
-    middlewares={{ shift: { crossAxis: true, limiter: undefined, padding: 8 } }} trapFocus closeOnEscape={false}>
-    {children({ button, popup, opened })}
-  </Popover>
+    </Paper>
+  return children({ button, popup, reading: opened || status !== 'idle' })
 }

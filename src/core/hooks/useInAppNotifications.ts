@@ -16,7 +16,7 @@ export function useUnreadNotificationCount() {
   return useQuery({
     queryKey: notificationKeys.unread(),
     queryFn: () => inAppNotificationRepository.getUnreadCount(),
-    refetchInterval: 3000, // Refresh every 3 seconds
+    refetchInterval: 30_000,
     staleTime: 1000,
   })
 }
@@ -28,7 +28,7 @@ export function useTopNotifications(limit: number = 5) {
   return useQuery<InAppNotification[]>({
     queryKey: notificationKeys.top(limit),
     queryFn: () => inAppNotificationRepository.getTopNotifications(limit),
-    refetchInterval: 3000, // Refresh every 3 seconds
+    refetchInterval: 30_000,
     staleTime: 1000,
   })
 }

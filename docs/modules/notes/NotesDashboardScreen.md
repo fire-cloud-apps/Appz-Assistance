@@ -9,6 +9,7 @@ This document describes the `NotesDashboardScreen`, which serves as the main ent
 *   **Favorite Notes:** Presents a list of notes marked as favorites (up to 5), providing easy access to important information.
 *   **Create Folder:** Provides a button to open a modal for creating new note folders.
 *   **Edit Folder:** Rename a root folder or edit its description and color from the folder card's menu.
+*   **Move Folder:** Use **Move** in a folder card menu to move it and its entire subtree into a folder/subfolder. A moved top-level folder disappears from the dashboard and remains accessible in its new parent's view and the side navigation.
 *   **Create Note:** Allows creating new notes, either directly or associated with a specific folder via the folder card.
 *   **Edit Note:** Users can navigate to the note editor directly from the recent or favorite notes lists to modify existing notes.
 *   **Delete Note:** Provides an option to delete notes from the recent or favorite lists, with a confirmation step.
@@ -30,6 +31,7 @@ The screen utilizes a combination of Mantine UI components for layout and displa
     *   `FolderCard`: Displays individual folder information and provides actions like selecting, editing, deleting, and adding notes/subfolders.
     *   `NoteListItem`: Displays individual note information in a list format, with actions for selecting, editing, and deleting.
     *   `CreateFolderModal`: A modal form for creating new folders.
+    *   `MoveFolderModal`: A destination chooser for moving a folder with all its nested contents.
     *   `CreateNoteModal`: A modal form for creating new notes (though direct navigation to editor is also used).
     *   `DeleteConfirmationModal`: A generic modal for confirming deletion of both notes and folders.
 

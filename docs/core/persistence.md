@@ -9,6 +9,8 @@
 5. Optionally select **Copy guest data** in Settings. Review the counts and destination before confirming.
 6. Reloading restores the remote session. **Key Logout** revokes the current bearer session, removes the saved key, and returns to the separate guest workspace.
 
+**Save connection** stores the endpoint, workspace database, and REST path in the browser's `appz-persistence-device` IndexedDB database. Key Login uses this saved connection immediately and after reload. Key Logout removes the API key but retains the connection until another connection is saved. These settings are specific to the browser profile and frontend origin (scheme, host, and port); clearing site data removes them.
+
 The original shared `AppZ` database design was replaced with private workspaces because QuillDB scopes permissions at database level. Its database registry requires lowercase names with hyphens, so use `appz-<workspace>` (maximum 63 characters). For compatibility, entering `AppZ_private` is normalized to `appz-private`. Keys for the same database share its contents; use different databases for private users.
 
 Auth0 authentication remains independent. Auth0 sign-in does not activate QuillDB, and Auth0 logout is not Key Logout.
@@ -39,6 +41,7 @@ User settings, the existing Sync toggle preference, and the color scheme are rem
 - Remote failures never redirect writes to IndexedDB. Errors remain visible; ambiguous network write outcomes instruct the user to reload and verify before retrying. Mutations are not automatically retried.
 - Workspace transitions reject pending writes, cancel old requests, unmount editors, clear caches/stores, and discard protected-note material. Async encryption detects a changed workspace before saving.
 - Remote views refresh after confirmed writes and poll every 30 seconds; this is not realtime synchronization or an offline queue.
+- The notification bell's unread count and recent list poll every 30 seconds in both guest and remote modes. Changes without an explicit notification-query invalidation can take up to 30 seconds to appear while the app is active; other storage operations can still generate API requests.
 - AppZ renews the bearer token automatically before it expires when a request is made, including after an idle or suspended tab resumes. Concurrent requests share a renewal. Reload also reauthenticates using the saved key. The server token still expires and the API key may expire, be revoked, or lose access; renewal failures are shown and never switch to guest storage. Mutations are not replayed after errors.
 - Key Logout prevents further renewal and attempts to revoke the current and still-valid tokens issued during this page session; tokens from earlier reloads expire according to QuillDB policy. Logout cannot revoke the API key itself. To terminate access from other devices or invalidate the key, an administrator must revoke it in QuillDB.
 - Offline logout removes local credentials but warns when server-side bearer revocation cannot be confirmed.

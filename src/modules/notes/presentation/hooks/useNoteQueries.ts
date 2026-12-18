@@ -64,6 +64,15 @@ export function useUpdateFolder() {
   })
 }
 
+export function useMoveFolder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ folderId, parentId }: { folderId: string; parentId: string | null }) =>
+      folderRepository.moveFolder(folderId, parentId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: folderKeys.all }),
+  })
+}
+
 export function useDeleteFolder() {
   const queryClient = useQueryClient()
 

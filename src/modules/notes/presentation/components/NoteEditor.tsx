@@ -148,7 +148,7 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
 
   if (format === 'markdown') {
     return <NoteReadAloud content={content} disabled={!content.trim()} getRoot={() => markdownRoot.current}>
-    {({ button, popup, opened }) => <Stack gap="xs" className={classes.readingSurface}>
+    {({ button, popup, reading }) => <Stack gap="xs" className={classes.readingSurface}>
       <Group justify="space-between">
       <Tooltip label="Edit as rich text"><ActionIcon type="button" aria-label="Edit as rich text" variant="subtle" onClick={() => {
         if (!window.confirm('Convert this Markdown note to rich text? Some unsupported Markdown formatting may change.')) return
@@ -163,7 +163,7 @@ export function NoteEditor({ content, html, onChange, placeholder = 'Start writi
       </Group>
       </Group>
       {popup}
-      {opened ? <Box ref={markdownRoot}>
+      {reading ? <Box ref={markdownRoot}>
         <MarkdownPreview value={content} role="region" aria-label={`${label} reading preview`} />
       </Box> : <MarkdownEditor label={label} value={content} onChange={value => onChange(value, '')} placeholder={placeholder} autosize minRows={8} />}
     </Stack>}
@@ -260,35 +260,39 @@ function RichNoteEditor({ content, onChange, placeholder, stickyOffset, label, t
         onMarkdown()
       }}><Icon icon={markdownIcon} width={18} /></ActionIcon></Tooltip>
       </Group>
-      {popup}
     </Group>
+    {popup}
     <RichTextEditor editor={editor} className={classes.notesEditor}>
       {mode === 'edit' && <RichTextEditor.Toolbar sticky stickyOffset={stickyOffset}>
         <RichTextEditor.ControlsGroup>
           <RichTextEditor.Bold /><RichTextEditor.Italic /><RichTextEditor.Underline /><RichTextEditor.Strikethrough />
+        </RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}>
           <RichTextEditor.ClearFormatting /><RichTextEditor.Highlight /><RichTextEditor.Code />
         </RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup><RichTextEditor.H1 /><RichTextEditor.H2 /><RichTextEditor.H3 /><RichTextEditor.H4 /></RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}><RichTextEditor.H1 /><RichTextEditor.H2 /><RichTextEditor.H3 /><RichTextEditor.H4 /></RichTextEditor.ControlsGroup>
         <RichTextEditor.ControlsGroup>
-          <RichTextEditor.Blockquote /><RichTextEditor.Hr /><RichTextEditor.BulletList /><RichTextEditor.OrderedList />
-          <RichTextEditor.TaskList /><RichTextEditor.Subscript /><RichTextEditor.Superscript />
+          <RichTextEditor.Blockquote /><RichTextEditor.BulletList /><RichTextEditor.OrderedList />
         </RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}>
+          <RichTextEditor.Hr /><RichTextEditor.TaskList /><RichTextEditor.Subscript /><RichTextEditor.Superscript />
+        </RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}>
           <RichTextEditor.Control aria-label="Insert Mermaid diagram" title="Insert Mermaid diagram"
             onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().setCodeBlock({ language: 'mermaid' }).run()}>
             <Icon icon={diagramIcon} width={16} />
           </RichTextEditor.Control>
         </RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup><RichTextEditor.Link /><RichTextEditor.Unlink /></RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup><RichTextEditor.AlignLeft /><RichTextEditor.AlignCenter /><RichTextEditor.AlignJustify /><RichTextEditor.AlignRight /></RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup><RichTextEditor.Undo /><RichTextEditor.Redo /></RichTextEditor.ControlsGroup>
-        <RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}><RichTextEditor.Link /><RichTextEditor.Unlink /></RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}><RichTextEditor.AlignLeft /><RichTextEditor.AlignCenter /><RichTextEditor.AlignJustify /><RichTextEditor.AlignRight /></RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}><RichTextEditor.Undo /><RichTextEditor.Redo /></RichTextEditor.ControlsGroup>
+        <RichTextEditor.ControlsGroup className={classes.desktopControl}>
           <RichTextEditor.ColorPicker colors={['#252525', '#e03131', '#7048e8', '#1098ad', '#2f9e44', '#f08c00']} />
           {['#e03131', '#7048e8', '#1098ad', '#2f9e44', '#f08c00'].map(color => <RichTextEditor.Color key={color} color={color} />)}
           <RichTextEditor.UnsetColor />
         </RichTextEditor.ControlsGroup>
         {[tableControls.slice(0, 2), tableControls.slice(2, 5), tableControls.slice(5, 8), tableControls.slice(8)].map((group, index) =>
-          <RichTextEditor.ControlsGroup key={index}>
+          <RichTextEditor.ControlsGroup key={index} className={classes.desktopControl}>
             {group.map(control => <RichTextEditor.Control key={control.label} aria-label={control.label} title={control.label}
               disabled={!control.enabled} onMouseDown={event => event.preventDefault()} onClick={control.run}>
               <Icon icon={control.icon} width={16} />

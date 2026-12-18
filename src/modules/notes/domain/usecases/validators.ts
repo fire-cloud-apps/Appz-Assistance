@@ -15,8 +15,8 @@ export const createFolderSchema = z.object({
     .optional(),
   level: z
     .number()
-    .min(1)
-    .max(2, 'Folder level cannot exceed 2'),
+    .int()
+    .min(1),
   color: z.string().optional(),
   icon: z.string().optional(),
 })

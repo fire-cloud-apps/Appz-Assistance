@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useRootFolders, useRecentNotes, useFavoriteNotes, useDeleteFolder, useDeleteNote } from '../hooks/useNoteQueries'
 import { FolderCard } from '../components/FolderCard'
 import { NoteListItem } from '../components/NoteListItem'
-import { CreateFolderModal, CreateNoteModal, DeleteConfirmationModal } from '../components'
+import { CreateFolderModal, CreateNoteModal, DeleteConfirmationModal, MoveFolderModal } from '../components'
 import { useNoteStore } from '../hooks/useNoteStore'
 import { useState } from 'react'
 
@@ -15,6 +15,7 @@ export function NotesDashboardScreen() {
   const { data: favoriteNotes = [] } = useFavoriteNotes()
   const deleteFolder = useDeleteFolder()
   const deleteNote = useDeleteNote()
+  const [movingFolderId, setMovingFolderId] = useState<string | null>(null)
 
   const [deleteNoteId, setDeleteNoteId] = useState<string | null>(null)
   const [deleteNoteTitle, setDeleteNoteTitle] = useState<string | null>(null)
@@ -126,6 +127,7 @@ export function NotesDashboardScreen() {
                   onDelete={() => openDeleteFolderModal(folder.id, folder.name)}
                   onAddNote={() => handleCreateNote(folder.id)}
                   onAddSubfolder={() => navigate(`/notes/folder/${folder.id}`)}
+                  onMove={() => setMovingFolderId(folder.id)}
                 />
               </Grid.Col>
             ))}
@@ -167,6 +169,7 @@ export function NotesDashboardScreen() {
         )}
       </Stack>
 
+      {movingFolderId && <MoveFolderModal folderId={movingFolderId} onClose={() => setMovingFolderId(null)} />}
       <CreateFolderModal
         opened={isCreateFolderModalOpen}
         onClose={closeCreateFolderModal}

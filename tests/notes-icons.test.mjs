@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
-test('Notes icons persist in both editors and folder navigation', {
+test('Notes icons persist in both editors, folder navigation, and note lists', {
   skip: process.env.APPZ_BROWSER_TEST !== '1',
   timeout: 90_000,
 }, async () => {
@@ -63,6 +63,12 @@ test('Notes icons persist in both editors and folder navigation', {
     await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
     await createDialog.waitFor({ state: 'hidden' })
     await savedIcon('Icon note')
+    const listedIcon = page.getByRole('button', { name: 'Open Icon note', exact: true }).locator('span[style*="mask"]')
+    await listedIcon.waitFor()
+    assert.equal((await listedIcon.boundingBox()).width, 18)
+    assert.equal(await listedIcon.evaluate(element => getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)'), true)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await listedIcon.waitFor()
     await page.getByRole('button', { name: 'Expand Icon test folder' }).click()
     const navNote = page.getByRole('group', { name: 'Note folders' }).getByRole('button', { name: 'Icon note' })
     await navNote.locator('span[style*="mask"]').waitFor()
@@ -90,6 +96,9 @@ test('Notes icons persist in both editors and folder navigation', {
     })
     await page.reload({ waitUntil: 'domcontentloaded' })
     assert.equal(await page.getByRole('button', { name: 'Choose note icon' }).locator('span[style*="mask"]').count(), 0)
+    await page.goto(`${base}/notes/folder/${folderId}`, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Open Icon note', exact: true }).waitFor()
+    assert.equal(await listedIcon.count(), 0)
 
     await page.goto(`${base}/notes/create?folderId=${folderId}`, { waitUntil: 'domcontentloaded' })
     await page.getByPlaceholder('Note title').fill('Full page icon note')
@@ -99,6 +108,8 @@ test('Notes icons persist in both editors and folder navigation', {
     await savedIcon('Full page icon note')
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: 'Choose note icon' }).locator('span[style*="mask"]').waitFor()
+    await page.goto(`${base}/notes`, { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Open Full page icon note', exact: true }).locator('span[style*="mask"]').waitFor()
 
     await page.goto(`${base}/sticky-notes`, { waitUntil: 'domcontentloaded' })
     await page.getByRole('button', { name: 'New note', exact: true }).click()
